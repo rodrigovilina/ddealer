@@ -1,13 +1,25 @@
-use {std::io, tokio::net::TcpListener};
+use {
+  std::{io, time::Duration},
+  tokio::{net::TcpListener, time::sleep},
+};
 
 #[tokio::main]
 async fn main() -> io::Result<()> {
   let listener: TcpListener = TcpListener::bind("127.0.0.1:8080").await?;
 
-  match listener.accept().await {
-    Ok((_socket, addr)) => println!("new client connected at: {:?}", addr),
-    Err(e) => println!("couldn't get client: {:?}", e),
-  }
+  loop {
+    match listener.accept().await {
+      Ok((socket, addr)) => {
+        println!("new client connected at: {:?}", addr);
+        tokio::spawn(async move {
+          println!("handling {:?} connection from an async task", addr);
+          sleep(Duration::from_secs(10)).await;
+          println!("finished handling {:?}", addr);
 
-  Ok(())
+          drop(socket);
+        });
+      },
+      Err(e) => println!("couldn't get client: {:?}", e),
+    }
+  }
 }
