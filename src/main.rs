@@ -1,7 +1,12 @@
 use {
-  std::{io, time::Duration},
-  tokio::{net::TcpListener, time::sleep},
+  std::{io, net::SocketAddr},
+  tokio::{
+    io::AsyncReadExt,
+    net::{TcpListener, TcpStream},
+  },
 };
+
+const BUFFER_SIZE: usize = 1024;
 
 #[tokio::main]
 async fn main() -> io::Result<()> {
@@ -9,17 +14,45 @@ async fn main() -> io::Result<()> {
 
   loop {
     match listener.accept().await {
-      Ok((socket, addr)) => {
-        println!("new client connected at: {:?}", addr);
-        tokio::spawn(async move {
-          println!("handling {:?} connection from an async task", addr);
-          sleep(Duration::from_secs(10)).await;
-          println!("finished handling {:?}", addr);
-
-          drop(socket);
-        });
-      },
+      Ok((socket, addr)) => handle_connection(socket, addr),
       Err(e) => println!("couldn't get client: {:?}", e),
+    }
+  }
+}
+
+fn handle_connection(mut socket: TcpStream, addr: SocketAddr) {
+  println!("new client connected at: {:?}", addr);
+
+  tokio::spawn(async move {
+    println!("handling {:?} connection from an async task", addr);
+
+    let buffer = [0u8; BUFFER_SIZE];
+
+    read_messages(&mut socket, addr, buffer).await;
+
+    println!("finished handling {:?}", addr);
+
+    drop(socket);
+  });
+}
+
+async fn read_messages(socket: &mut TcpStream, addr: SocketAddr, mut buffer: [u8; BUFFER_SIZE]) {
+  loop {
+    match socket.read(&mut buffer).await {
+      Ok(bytes) => match bytes {
+        0 => {
+          println!("client reached EOF: {:?}", addr);
+          break;
+        },
+        n => {
+          println!("message recieved from: {:?}", addr);
+          println!("message: {:?}", &buffer[..n])
+        },
+      },
+      Err(e) => {
+        println!("error when reading socket at {:?}: {:?}", e, addr);
+        break;
+      },
     }
   }
 }
