@@ -31,8 +31,6 @@ fn handle_connection(mut socket: TcpStream, addr: SocketAddr) {
     read_messages(&mut socket, addr, buffer).await;
 
     println!("finished handling {:?}", addr);
-
-    drop(socket);
   });
 }
 
@@ -51,12 +49,17 @@ async fn read_messages(socket: &mut TcpStream, addr: SocketAddr, mut buffer: [u8
             Ok(_) => {
               println!("sent message back to {:?}: {:?}", addr, &buffer[..n])
             },
-            Err(_) => todo!(),
+            Err(e) => {
+              println!(
+                "an error occurred when trying to write back to {:?}: {:?}",
+                addr, e
+              )
+            },
           }
         },
       },
       Err(e) => {
-        println!("error when reading socket at {:?}: {:?}", e, addr);
+        println!("error when reading socket at {:?}: {:?}", addr, e);
         break;
       },
     }
