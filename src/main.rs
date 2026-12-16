@@ -1,7 +1,7 @@
 use {
   std::{io, net::SocketAddr},
   tokio::{
-    io::AsyncReadExt,
+    io::{AsyncReadExt, AsyncWriteExt},
     net::{TcpListener, TcpStream},
   },
 };
@@ -45,8 +45,14 @@ async fn read_messages(socket: &mut TcpStream, addr: SocketAddr, mut buffer: [u8
           break;
         },
         n => {
-          println!("message recieved from: {:?}", addr);
-          println!("message: {:?}", &buffer[..n])
+          println!("message recieved from {:?}: {:?}", addr, &buffer[..n]);
+
+          match socket.write_all(&buffer[..n]).await {
+            Ok(_) => {
+              println!("sent message back to {:?}: {:?}", addr, &buffer[..n])
+            },
+            Err(_) => todo!(),
+          }
         },
       },
       Err(e) => {
