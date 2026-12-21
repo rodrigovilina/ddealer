@@ -4,26 +4,24 @@ use std::ops::ControlFlow;
 pub enum Message {
   Empty,
   Ping,
-  Publish(String),
+  Topic(String),
+  Publish { topic: String, message: String },
   Unknown(String),
 }
 
 impl Message {
-  pub fn response(&self) -> String {
-    match self {
-      Self::Empty => "EMPTY\n",
-      Self::Ping => "PONG\n",
-      Self::Publish(_) => "OK\n",
-      Self::Unknown(_) => "UNKNOWN\n",
-    }
-    .to_owned()
-  }
-
   fn parse(message: String) -> Self {
     match message.as_str() {
       "" => Self::Empty,
       "PING" => Self::Ping,
-      s if s.starts_with("PUBLISH ") && s.len() > 8 => Self::Publish(s[9..].into()),
+      s if s.starts_with("TOPIC ") && s.len() > 6 => Self::Topic(s[6..].into()),
+      s if s.starts_with("PUBLISH ") => match s[8..].split_once(' ') {
+        Some((topic, message)) if !topic.is_empty() => Self::Publish {
+          topic: topic.into(),
+          message: message.into(),
+        },
+        _ => Self::Unknown(s.into()),
+      },
       s => Self::Unknown(s.into()),
     }
   }
@@ -48,7 +46,9 @@ fn extract_message(message_buffer: &mut Vec<u8>, messages: &mut Vec<Message>) ->
     .position(|x| *x == b'\n')
     .map_or(ControlFlow::Break(()), |index| {
       let message: Vec<u8> = message_buffer.drain(..=index).collect();
-      let message: String = String::from_utf8_lossy(&message).trim().to_string();
+      let message: String = String::from_utf8_lossy(&message)
+        .trim_end_matches('\n')
+        .to_string();
       let message: Message = Message::parse(message);
 
       messages.push(message);
