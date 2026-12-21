@@ -35,4 +35,10 @@ impl Broker {
       None => false,
     }
   }
+
+  pub fn subscribe(&mut self, topic: &String) -> Receiver<String> {
+    let sender = self.topics.get(topic).unwrap();
+
+    sender.subscribe()
+  }
 }

@@ -41,9 +41,6 @@ async fn main() -> io::Result<()> {
     topics: HashMap::new(),
   }));
 
-  let (_sender, _): (Sender<String>, Receiver<String>) =
-    tokio::sync::broadcast::channel::<String>(16);
-
   loop {
     handle_connection(&broker, &listener).await;
   }
@@ -52,7 +49,7 @@ async fn main() -> io::Result<()> {
 struct Connection {
   socket: TcpStream,
   addr: SocketAddr,
-  subscriptions: HashMap<String, Receiver<Message>>,
+  subscriptions: HashMap<String, Receiver<String>>,
 }
 
 impl Connection {
@@ -62,6 +59,10 @@ impl Connection {
       addr,
       subscriptions: HashMap::new(),
     }
+  }
+
+  fn subscribe(&mut self, topic: &String, receiver: Receiver<String>) {
+    self.subscriptions.insert(topic.to_string(), receiver);
   }
 }
 
@@ -160,6 +161,7 @@ async fn respond_to_message(
     Message::Publish { topic, message: m } => {
       respond_to_publish_message(broker, connection, topic, m).await
     },
+    Message::Subscribe(topic) => respond_to_subscribe_message(broker, connection, topic).await,
     Message::Unknown(response) => respond_to_unknown_message(connection, response).await,
   };
 }
@@ -200,6 +202,18 @@ async fn respond_to_publish_message(
     .publish(topic.to_string(), message.to_string());
 
   respond_to_client(connection, "OK\n".to_owned()).await
+}
+
+async fn respond_to_subscribe_message(
+  broker: &Arc<Mutex<Broker>>,
+  connection: &mut Connection,
+  topic: &String,
+) {
+  let receiver = broker.lock().await.subscribe(topic);
+
+  connection.subscribe(topic, receiver);
+
+  respond_to_client(connection, "SUBSCRIBED\n".to_owned()).await
 }
 
 async fn respond_to_client(connection: &mut Connection, response: String) {

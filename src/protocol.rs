@@ -6,6 +6,7 @@ pub enum Message {
   Ping,
   Topic(String),
   Publish { topic: String, message: String },
+  Subscribe(String),
   Unknown(String),
 }
 
@@ -22,6 +23,7 @@ impl Message {
         },
         _ => Self::Unknown(s.into()),
       },
+      s if s.starts_with("SUBSCRIBE ") && s.len() > 10 => Self::Subscribe(s[10..].into()),
       s => Self::Unknown(s.into()),
     }
   }
