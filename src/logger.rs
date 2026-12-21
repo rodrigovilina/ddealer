@@ -20,11 +20,11 @@ pub fn parsed_messages(messages: &Vec<Message>, message_buffer: &[u8]) {
   );
 }
 
-pub fn topic_created(name: String) {
+pub fn topic_created(name: &str) {
   println!("[INFO]: topic {name:?} created");
 }
 
-pub fn list_topics(topics: Keys<'_, String, Sender<String>>) {
+pub fn list_topics(topics: &Keys<'_, String, Sender<String>>) {
   println!("[INFO]: topics {topics:?}");
 }
 
@@ -36,7 +36,7 @@ pub fn new_client_connected(addr: SocketAddr) {
   println!("[INFO]: new client connected at: {addr:?}");
 }
 
-pub fn message_response(addr: SocketAddr, response: String) {
+pub fn message_response(addr: SocketAddr, response: &str) {
   println!("[INFO]: sent message back to {addr:?}: {response:?}");
 }
 
@@ -48,13 +48,13 @@ pub fn handling_connection_finished(addr: SocketAddr) {
   println!("[INFO]: finished handling {addr:?}");
 }
 
-pub fn message_response_error(addr: SocketAddr, e: Error) {
+pub fn message_response_error(addr: SocketAddr, e: &Error) {
   println!("[ERROR]: an error occurred when trying to write back to {addr:?}: {e:?}");
 }
 
-pub fn handle_failed_connection(e: Error) {
+pub fn handle_failed_connection(e: &Error) {
   println!("[ERROR]: couldn't get client: {e:?}");
 }
-pub fn reading_error(addr: SocketAddr, e: Error) {
+pub fn reading_error(addr: SocketAddr, e: &Error) {
   println!("[ERROR]: error when reading socket at {addr:?}: {e:?}");
 }

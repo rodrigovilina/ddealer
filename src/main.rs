@@ -50,7 +50,7 @@ async fn handle_connection(broker: &Arc<Mutex<Broker>>, listener: &TcpListener) 
       let connection: Connection = Connection::new(socket, addr);
       handle_succesful_connection(broker, connection);
     },
-    Err(e) => handle_failed_connection(e),
+    Err(e) => handle_failed_connection(&e),
   }
 }
 
@@ -68,7 +68,7 @@ fn handle_succesful_connection(broker: &Arc<Mutex<Broker>>, mut connection: Conn
   });
 }
 
-fn handle_failed_connection(e: Error) {
+fn handle_failed_connection(e: &Error) {
   logger::handle_failed_connection(e);
 }
 
@@ -97,12 +97,12 @@ async fn read_message(
         ControlFlow::Break(())
       },
       n => {
-        parse_messages(broker, connection, *buffer, message_buffer, n).await;
+        parse_messages(broker, connection, buffer, message_buffer, n).await;
         ControlFlow::Continue(())
       },
     },
     Err(e) => {
-      logger::reading_error(connection.addr, e);
+      logger::reading_error(connection.addr, &e);
       ControlFlow::Break(())
     },
   }
@@ -111,7 +111,7 @@ async fn read_message(
 async fn parse_messages(
   broker: &Arc<Mutex<Broker>>,
   connection: &mut Connection,
-  buffer: [u8; 1024],
+  buffer: &[u8; 1024],
   message_buffer: &mut Vec<u8>,
   n: usize,
 ) {
@@ -161,9 +161,9 @@ async fn respond_to_topic_message(
   connection: &mut Connection,
   name: &str,
 ) {
-  broker.lock().await.create_topic(name.to_owned());
+  broker.lock().await.create_topic(name);
 
-  logger::list_topics(broker.lock().await.topics.keys());
+  logger::list_topics(&broker.lock().await.topics.keys());
 
   respond_to_client(connection, "CREATED\n".to_owned()).await;
 }
@@ -171,10 +171,10 @@ async fn respond_to_topic_message(
 async fn respond_to_publish_message(
   broker: &Arc<Mutex<Broker>>,
   connection: &mut Connection,
-  topic: &String,
-  message: &String,
+  topic: &str,
+  message: &str,
 ) {
-  broker.lock().await.publish(topic.clone(), message.clone());
+  broker.lock().await.publish(topic, message.to_owned());
 
   respond_to_client(connection, "OK\n".to_owned()).await;
 }
@@ -193,7 +193,7 @@ async fn respond_to_subscribe_message(
 
 async fn respond_to_client(connection: &mut Connection, response: String) {
   match connection.socket.write_all(response.as_bytes()).await {
-    Ok(()) => logger::message_response(connection.addr, response),
-    Err(e) => logger::message_response_error(connection.addr, e),
+    Ok(()) => logger::message_response(connection.addr, &response),
+    Err(e) => logger::message_response_error(connection.addr, &e),
   }
 }

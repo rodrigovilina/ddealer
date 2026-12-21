@@ -9,8 +9,8 @@ pub struct Broker {
 }
 
 impl Broker {
-  pub fn create_topic(&mut self, name: String) -> &Sender<String> {
-    let sender: &mut Sender<String> = self.topics.entry(name.clone()).or_insert_with(|| {
+  pub fn create_topic(&mut self, name: &str) -> &Sender<String> {
+    let sender: &mut Sender<String> = self.topics.entry(name.to_string()).or_insert_with(|| {
       let (sender, _): (Sender<String>, Receiver<String>) =
         tokio::sync::broadcast::channel::<String>(16);
       sender
@@ -21,8 +21,8 @@ impl Broker {
     sender
   }
 
-  pub fn publish(&self, name: String, message: String) -> bool {
-    let sender: Option<&Sender<String>> = self.topics.get(&name);
+  pub fn publish(&self, name: &str, message: String) -> bool {
+    let sender: Option<&Sender<String>> = self.topics.get(name);
 
     #[allow(clippy::option_if_let_else)]
     match sender {

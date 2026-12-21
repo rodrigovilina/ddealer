@@ -11,8 +11,8 @@ pub enum Message {
 }
 
 impl Message {
-  fn parse(message: String) -> Self {
-    match message.as_str() {
+  fn parse(message: &str) -> Self {
+    match message {
       "" => Self::Empty,
       "PING" => Self::Ping,
       s if s.starts_with("TOPIC ") && s.len() > 6 => Self::Topic(s[6..].into()),
@@ -51,7 +51,7 @@ fn extract_message(message_buffer: &mut Vec<u8>, messages: &mut Vec<Message>) ->
       let message: String = String::from_utf8_lossy(&message)
         .trim_end_matches('\n')
         .to_string();
-      let message: Message = Message::parse(message);
+      let message: Message = Message::parse(&message);
 
       messages.push(message);
 
