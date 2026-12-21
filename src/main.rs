@@ -90,7 +90,7 @@ async fn read_message(
   buffer: &mut [u8; BUFFER_SIZE],
   message_buffer: &mut Vec<u8>,
 ) -> ControlFlow<()> {
-  match connection.socket.read(buffer).await {
+  match connection.reader.read(buffer).await {
     Ok(bytes) => match bytes {
       0 => {
         logger::client_eof(connection.addr);
@@ -192,7 +192,7 @@ async fn respond_to_subscribe_message(
 }
 
 async fn respond_to_client(connection: &mut Connection, response: String) {
-  match connection.socket.write_all(response.as_bytes()).await {
+  match connection.writer.write_all(response.as_bytes()).await {
     Ok(()) => logger::message_response(connection.addr, &response),
     Err(e) => logger::message_response_error(connection.addr, &e),
   }

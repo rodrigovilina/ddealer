@@ -1,18 +1,27 @@
 use {
   std::{collections::HashMap, net::SocketAddr},
-  tokio::{net::TcpStream, sync::broadcast::Receiver},
+  tokio::{
+    net::{
+      TcpStream,
+      tcp::{OwnedReadHalf, OwnedWriteHalf},
+    },
+    sync::broadcast::Receiver,
+  },
 };
 
 pub struct Connection {
-  pub socket: TcpStream,
+  pub reader: OwnedReadHalf,
+  pub writer: OwnedWriteHalf,
   pub addr: SocketAddr,
   pub subscriptions: HashMap<String, Receiver<String>>,
 }
 
 impl Connection {
   pub fn new(socket: TcpStream, addr: SocketAddr) -> Self {
+    let (reader, writer): (OwnedReadHalf, OwnedWriteHalf) = socket.into_split();
     Self {
-      socket,
+      reader,
+      writer,
       addr,
       subscriptions: HashMap::new(),
     }
