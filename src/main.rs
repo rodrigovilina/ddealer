@@ -1,7 +1,7 @@
 // #![warn(clippy::cargo)]
 #![warn(clippy::complexity)]
 #![warn(clippy::nursery)]
-// #![warn(clippy::pedantic)]
+#![warn(clippy::pedantic)]
 #![warn(clippy::perf)]
 #![warn(clippy::style)]
 #![warn(clippy::suspicious)]
@@ -48,7 +48,7 @@ async fn handle_connection(broker: &Arc<Mutex<Broker>>, listener: &TcpListener) 
   match listener.accept().await {
     Ok((socket, addr)) => {
       let connection: Connection = Connection::new(socket, addr);
-      handle_succesful_connection(broker, connection)
+      handle_succesful_connection(broker, connection);
     },
     Err(e) => handle_failed_connection(e),
   }
@@ -78,8 +78,8 @@ async fn read_messages(broker: &Arc<Mutex<Broker>>, connection: &mut Connection)
 
   loop {
     match read_message(broker, connection, &mut buffer, &mut message_buffer).await {
-      ControlFlow::Break(_) => break,
-      ControlFlow::Continue(_) => {},
+      ControlFlow::Break(()) => break,
+      ControlFlow::Continue(()) => {},
     }
   }
 }
@@ -137,35 +137,35 @@ async fn respond_to_message(
     Message::Ping => respond_to_ping_message(connection).await,
     Message::Topic(name) => respond_to_topic_message(broker, connection, name).await,
     Message::Publish { topic, message: m } => {
-      respond_to_publish_message(broker, connection, topic, m).await
+      respond_to_publish_message(broker, connection, topic, m).await;
     },
     Message::Subscribe(topic) => respond_to_subscribe_message(broker, connection, topic).await,
     Message::Unknown(response) => respond_to_unknown_message(connection, response).await,
-  };
+  }
 }
 
 async fn respond_to_empty_message(connection: &mut Connection) {
-  respond_to_client(connection, "EMPTY\n".to_owned()).await
+  respond_to_client(connection, "EMPTY\n".to_owned()).await;
 }
 
 async fn respond_to_ping_message(connection: &mut Connection) {
-  respond_to_client(connection, "PONG\n".to_owned()).await
+  respond_to_client(connection, "PONG\n".to_owned()).await;
 }
 
 async fn respond_to_unknown_message(connection: &mut Connection, response: &String) {
-  respond_to_client(connection, format!("UNKOWN: {:?}\n", response).to_owned()).await
+  respond_to_client(connection, format!("UNKOWN: {response:?}\n").to_owned()).await;
 }
 
 async fn respond_to_topic_message(
   broker: &Arc<Mutex<Broker>>,
   connection: &mut Connection,
-  name: &String,
+  name: &str,
 ) {
-  broker.lock().await.create_topic(name.clone());
+  broker.lock().await.create_topic(name.to_owned());
 
   logger::list_topics(broker.lock().await.topics.keys());
 
-  respond_to_client(connection, "CREATED\n".to_owned()).await
+  respond_to_client(connection, "CREATED\n".to_owned()).await;
 }
 
 async fn respond_to_publish_message(
@@ -174,12 +174,9 @@ async fn respond_to_publish_message(
   topic: &String,
   message: &String,
 ) {
-  broker
-    .lock()
-    .await
-    .publish(topic.to_string(), message.to_string());
+  broker.lock().await.publish(topic.clone(), message.clone());
 
-  respond_to_client(connection, "OK\n".to_owned()).await
+  respond_to_client(connection, "OK\n".to_owned()).await;
 }
 
 async fn respond_to_subscribe_message(
@@ -191,7 +188,7 @@ async fn respond_to_subscribe_message(
 
   connection.subscribe(topic, receiver);
 
-  respond_to_client(connection, "SUBSCRIBED\n".to_owned()).await
+  respond_to_client(connection, "SUBSCRIBED\n".to_owned()).await;
 }
 
 async fn respond_to_client(connection: &mut Connection, response: String) {

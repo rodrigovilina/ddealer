@@ -34,8 +34,8 @@ pub fn extract_messages(message_buffer: &mut Vec<u8>) -> Vec<Message> {
 
   loop {
     match extract_message(message_buffer, &mut messages) {
-      ControlFlow::Continue(_) => {},
-      ControlFlow::Break(_) => break,
+      ControlFlow::Continue(()) => {},
+      ControlFlow::Break(()) => break,
     }
   }
 

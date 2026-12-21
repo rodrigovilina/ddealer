@@ -19,6 +19,6 @@ impl Connection {
   }
 
   pub fn subscribe(&mut self, topic: &String, receiver: Receiver<String>) {
-    self.subscriptions.insert(topic.to_string(), receiver);
+    self.subscriptions.insert(topic.clone(), receiver);
   }
 }

@@ -13,7 +13,7 @@ pub fn message_received(addr: SocketAddr, msg: &[u8]) {
 }
 
 pub fn parsed_messages(messages: &Vec<Message>, message_buffer: &[u8]) {
-  println!("[INFO]: parsed messages: {:?}", messages);
+  println!("[INFO]: parsed messages: {messages:?}");
   println!(
     "[INFO]: remainder in message buffer: {:?}",
     String::from_utf8_lossy(message_buffer)
@@ -21,11 +21,11 @@ pub fn parsed_messages(messages: &Vec<Message>, message_buffer: &[u8]) {
 }
 
 pub fn topic_created(name: String) {
-  println!("[INFO]: topic {:?} created", name);
+  println!("[INFO]: topic {name:?} created");
 }
 
 pub fn list_topics(topics: Keys<'_, String, Sender<String>>) {
-  println!("[INFO]: topics {:?}", topics);
+  println!("[INFO]: topics {topics:?}");
 }
 
 pub fn client_eof(addr: SocketAddr) {
@@ -37,7 +37,7 @@ pub fn new_client_connected(addr: SocketAddr) {
 }
 
 pub fn message_response(addr: SocketAddr, response: String) {
-  println!("[INFO]: sent message back to {:?}: {:?}", addr, response);
+  println!("[INFO]: sent message back to {addr:?}: {response:?}");
 }
 
 pub fn handling_connection(addr: SocketAddr) {
@@ -53,7 +53,7 @@ pub fn message_response_error(addr: SocketAddr, e: Error) {
 }
 
 pub fn handle_failed_connection(e: Error) {
-  println!("[ERROR]: couldn't get client: {e:?}")
+  println!("[ERROR]: couldn't get client: {e:?}");
 }
 pub fn reading_error(addr: SocketAddr, e: Error) {
   println!("[ERROR]: error when reading socket at {addr:?}: {e:?}");

@@ -21,9 +21,10 @@ impl Broker {
     sender
   }
 
-  pub fn publish(&mut self, name: String, message: String) -> bool {
+  pub fn publish(&self, name: String, message: String) -> bool {
     let sender: Option<&Sender<String>> = self.topics.get(&name);
 
+    #[allow(clippy::option_if_let_else)]
     match sender {
       Some(sender) => {
         match sender.send(message) {
@@ -36,8 +37,8 @@ impl Broker {
     }
   }
 
-  pub fn subscribe(&mut self, topic: &String) -> Receiver<String> {
-    let sender = self.topics.get(topic).unwrap();
+  pub fn subscribe(&self, topic: &String) -> Receiver<String> {
+    let sender: &Sender<String> = self.topics.get(topic).unwrap();
 
     sender.subscribe()
   }
