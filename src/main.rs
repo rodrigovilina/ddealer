@@ -1,4 +1,4 @@
-// #![warn(clippy::cargo)]
+#![warn(clippy::cargo)]
 #![warn(clippy::complexity)]
 #![warn(clippy::nursery)]
 #![warn(clippy::pedantic)]

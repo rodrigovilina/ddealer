@@ -2,6 +2,11 @@
 name = "ddealer"
 version = "0.1.0"
 edition = "2024"
+description = "A simple message broker"
+license = "UNLICENSE"
+repository = "https://github.com/rodrigovilina/ddealer"
+keywords = ["events"]
+categories = ["asynchronous"]
 
 [dependencies]
 tokio = { version = "1.54.2", features = ["full"] }
