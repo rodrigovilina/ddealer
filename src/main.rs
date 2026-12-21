@@ -7,28 +7,26 @@
 #![warn(clippy::suspicious)]
 
 mod broker;
+mod connection;
 mod logger;
 mod protocol;
 
 use {
   crate::{
     broker::Broker,
+    connection::Connection,
     protocol::{Message, extract_messages},
   },
   std::{
     collections::HashMap,
     io::{self, Error},
-    net::SocketAddr,
     ops::ControlFlow,
     sync::Arc,
   },
   tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
-    net::{TcpListener, TcpStream},
-    sync::{
-      Mutex,
-      broadcast::{Receiver, Sender},
-    },
+    net::TcpListener,
+    sync::Mutex,
   },
 };
 
@@ -43,26 +41,6 @@ async fn main() -> io::Result<()> {
 
   loop {
     handle_connection(&broker, &listener).await;
-  }
-}
-
-struct Connection {
-  socket: TcpStream,
-  addr: SocketAddr,
-  subscriptions: HashMap<String, Receiver<String>>,
-}
-
-impl Connection {
-  fn new(socket: TcpStream, addr: SocketAddr) -> Self {
-    Self {
-      socket,
-      addr,
-      subscriptions: HashMap::new(),
-    }
-  }
-
-  fn subscribe(&mut self, topic: &String, receiver: Receiver<String>) {
-    self.subscriptions.insert(topic.to_string(), receiver);
   }
 }
 
