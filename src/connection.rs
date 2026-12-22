@@ -3,16 +3,11 @@ use {
     broker::{Broker, PublishResult},
     logger,
     protocol::Message,
-  },
-  std::{collections::HashMap, net::SocketAddr, sync::Arc},
-  tokio::{
-    io::AsyncWriteExt,
-    net::{
+  }, std::{collections::HashMap, net::SocketAddr, sync::Arc}, tokio::{
+    io::AsyncWriteExt, net::{
       TcpStream,
       tcp::{OwnedReadHalf, OwnedWriteHalf},
-    },
-    sync::{Mutex, MutexGuard, broadcast::Receiver},
-    task::{AbortHandle, JoinSet},
+    }, sync::{Mutex, MutexGuard, broadcast::{Receiver, error::RecvError}}, task::{AbortHandle, JoinSet},
   },
 };
 
@@ -131,7 +126,6 @@ impl Connection {
   }
 }
 
-// TODO
 async fn read_subscription(
   topic: String,
   mut receiver: Receiver<String>,
@@ -148,10 +142,14 @@ async fn read_subscription(
           break;
         }
       },
-      Err(_e) => {
+      Err(RecvError::Lagged(_)) => {
+        // log
+        // continue;
+      }
+      Err(RecvError::Closed) => {
         // log
         break;
-      },
+      }
     }
   }
 }

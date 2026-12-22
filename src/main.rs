@@ -6,6 +6,10 @@
 #![warn(clippy::style)]
 #![warn(clippy::suspicious)]
 
+#![warn(clippy::expect_used)]
+#![warn(clippy::panic)]
+// #![warn(clippy::unwrap_used)]
+
 mod broker;
 mod connection;
 mod logger;
@@ -73,6 +77,8 @@ async fn read_messages(broker: &Arc<Mutex<Broker>>, connection: &mut Connection)
       ControlFlow::Continue(()) => {},
     }
   }
+
+  connection.subscription_tasks.shutdown().await;
 }
 
 async fn read_message(broker: &Arc<Mutex<Broker>>, connection: &mut Connection) -> ControlFlow<()> {
