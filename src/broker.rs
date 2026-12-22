@@ -21,20 +21,18 @@ impl Broker {
     sender
   }
 
-  pub fn publish(&self, name: &str, message: String) -> bool {
+  pub fn publish(&self, name: &str, message: String) -> PublishResult {
     let sender: Option<&Sender<String>> = self.topics.get(name);
 
-    #[allow(clippy::option_if_let_else)]
-    match sender {
-      Some(sender) => {
-        match sender.send(message) {
-          Ok(_) => {},
-          Err(e) => println!("[ERROR]: couldn't send message to broadcast sender ({e:?})"),
-        }
-        true
-      },
-      None => false,
-    }
+    sender.map_or(PublishResult::TopicNotFound, |sender: &Sender<String>| {
+      Self::publish_to_sender(sender, message)
+    })
+  }
+
+  fn publish_to_sender(sender: &Sender<String>, message: String) -> PublishResult {
+    sender
+      .send(message)
+      .map_or(PublishResult::NoSubscribers, PublishResult::Published)
   }
 
   pub fn subscribe(&self, topic: &String) -> Receiver<String> {
@@ -42,4 +40,10 @@ impl Broker {
 
     sender.subscribe()
   }
+}
+
+pub enum PublishResult {
+  Published(usize),
+  NoSubscribers,
+  TopicNotFound,
 }

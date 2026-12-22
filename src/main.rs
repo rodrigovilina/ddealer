@@ -23,14 +23,8 @@ use {
     ops::ControlFlow,
     sync::Arc,
   },
-  tokio::{
-    io::{AsyncReadExt, AsyncWriteExt},
-    net::TcpListener,
-    sync::Mutex,
-  },
+  tokio::{io::AsyncReadExt, net::TcpListener, sync::Mutex},
 };
-
-const BUFFER_SIZE: usize = 1024;
 
 #[tokio::main]
 async fn main() -> io::Result<()> {
@@ -73,31 +67,23 @@ fn handle_failed_connection(e: &Error) {
 }
 
 async fn read_messages(broker: &Arc<Mutex<Broker>>, connection: &mut Connection) {
-  let mut buffer: [u8; 1024] = [0u8; BUFFER_SIZE];
-  let mut message_buffer: Vec<u8> = Vec::new();
-
   loop {
-    match read_message(broker, connection, &mut buffer, &mut message_buffer).await {
+    match read_message(broker, connection).await {
       ControlFlow::Break(()) => break,
       ControlFlow::Continue(()) => {},
     }
   }
 }
 
-async fn read_message(
-  broker: &Arc<Mutex<Broker>>,
-  connection: &mut Connection,
-  buffer: &mut [u8; BUFFER_SIZE],
-  message_buffer: &mut Vec<u8>,
-) -> ControlFlow<()> {
-  match connection.reader.read(buffer).await {
+async fn read_message(broker: &Arc<Mutex<Broker>>, connection: &mut Connection) -> ControlFlow<()> {
+  match connection.reader.read(&mut connection.buffer).await {
     Ok(bytes) => match bytes {
       0 => {
         logger::client_eof(connection.addr);
         ControlFlow::Break(())
       },
       n => {
-        parse_messages(broker, connection, buffer, message_buffer, n).await;
+        parse_messages(broker, connection, n).await;
         ControlFlow::Continue(())
       },
     },
@@ -108,92 +94,17 @@ async fn read_message(
   }
 }
 
-async fn parse_messages(
-  broker: &Arc<Mutex<Broker>>,
-  connection: &mut Connection,
-  buffer: &[u8; 1024],
-  message_buffer: &mut Vec<u8>,
-  n: usize,
-) {
-  logger::message_received(connection.addr, &buffer[..n]);
+async fn parse_messages(broker: &Arc<Mutex<Broker>>, connection: &mut Connection, n: usize) {
+  logger::message_received(connection.addr, &connection.buffer[..n]);
 
-  message_buffer.extend_from_slice(&buffer[..n]);
-  let messages: Vec<Message> = extract_messages(message_buffer);
+  connection
+    .message_buffer
+    .extend_from_slice(&connection.buffer[..n]);
+  let messages: Vec<Message> = extract_messages(&mut connection.message_buffer);
 
-  logger::parsed_messages(&messages, message_buffer);
+  logger::parsed_messages(&messages, &connection.message_buffer);
 
   for message in messages {
-    respond_to_message(broker, connection, &message).await;
-  }
-}
-
-async fn respond_to_message(
-  broker: &Arc<Mutex<Broker>>,
-  connection: &mut Connection,
-  message: &Message,
-) {
-  match message {
-    Message::Empty => respond_to_empty_message(connection).await,
-    Message::Ping => respond_to_ping_message(connection).await,
-    Message::Topic(name) => respond_to_topic_message(broker, connection, name).await,
-    Message::Publish { topic, message: m } => {
-      respond_to_publish_message(broker, connection, topic, m).await;
-    },
-    Message::Subscribe(topic) => respond_to_subscribe_message(broker, connection, topic).await,
-    Message::Unknown(response) => respond_to_unknown_message(connection, response).await,
-  }
-}
-
-async fn respond_to_empty_message(connection: &mut Connection) {
-  respond_to_client(connection, "EMPTY\n".to_owned()).await;
-}
-
-async fn respond_to_ping_message(connection: &mut Connection) {
-  respond_to_client(connection, "PONG\n".to_owned()).await;
-}
-
-async fn respond_to_unknown_message(connection: &mut Connection, response: &String) {
-  respond_to_client(connection, format!("UNKOWN: {response:?}\n").to_owned()).await;
-}
-
-async fn respond_to_topic_message(
-  broker: &Arc<Mutex<Broker>>,
-  connection: &mut Connection,
-  name: &str,
-) {
-  broker.lock().await.create_topic(name);
-
-  logger::list_topics(&broker.lock().await.topics.keys());
-
-  respond_to_client(connection, "CREATED\n".to_owned()).await;
-}
-
-async fn respond_to_publish_message(
-  broker: &Arc<Mutex<Broker>>,
-  connection: &mut Connection,
-  topic: &str,
-  message: &str,
-) {
-  broker.lock().await.publish(topic, message.to_owned());
-
-  respond_to_client(connection, "OK\n".to_owned()).await;
-}
-
-async fn respond_to_subscribe_message(
-  broker: &Arc<Mutex<Broker>>,
-  connection: &mut Connection,
-  topic: &String,
-) {
-  let receiver = broker.lock().await.subscribe(topic);
-
-  connection.subscribe(topic, receiver);
-
-  respond_to_client(connection, "SUBSCRIBED\n".to_owned()).await;
-}
-
-async fn respond_to_client(connection: &mut Connection, response: String) {
-  match connection.writer.write_all(response.as_bytes()).await {
-    Ok(()) => logger::message_response(connection.addr, &response),
-    Err(e) => logger::message_response_error(connection.addr, &e),
+    connection.respond_to_message(broker, &message).await;
   }
 }
