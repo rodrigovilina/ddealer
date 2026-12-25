@@ -5,7 +5,6 @@
 #![warn(clippy::perf)]
 #![warn(clippy::style)]
 #![warn(clippy::suspicious)]
-
 #![warn(clippy::expect_used)]
 #![warn(clippy::panic)]
 // #![warn(clippy::unwrap_used)]
