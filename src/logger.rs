@@ -1,5 +1,5 @@
 use {
-  crate::protocol::Message,
+  crate::message::Message,
   std::{collections::hash_map::Keys, io::Error, net::SocketAddr},
   tokio::sync::broadcast::Sender,
 };

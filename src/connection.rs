@@ -2,7 +2,7 @@ use {
   crate::{
     broker::{Broker, PublishResult},
     logger,
-    protocol::Message,
+    message::Message,
   },
   std::{collections::HashMap, net::SocketAddr, sync::Arc},
   tokio::{

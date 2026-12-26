@@ -12,13 +12,13 @@
 mod broker;
 mod connection;
 mod logger;
-mod protocol;
+mod message;
 
 use {
   crate::{
     broker::Broker,
     connection::Connection,
-    protocol::{Message, extract_messages},
+    message::{Message, extract_messages},
   },
   std::{io::Error, ops::ControlFlow, process::exit, sync::Arc},
   tokio::{io::AsyncReadExt, net::TcpListener, sync::Mutex},
