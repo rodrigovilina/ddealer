@@ -11,7 +11,6 @@
 
 mod broker;
 mod connection;
-mod logger;
 mod message;
 
 use {
@@ -40,7 +39,7 @@ impl Server {
         Self { listener, broker }
       },
       Err(e) => {
-        println!("Couldn't initialize TCP connection: {e}");
+        tracing::error!(error = %e, "Couldn't initialize TCP connection");
         exit(1);
       },
     }
@@ -69,21 +68,17 @@ async fn main() -> () {
 }
 
 fn handle_succesful_connection(broker: &Arc<Mutex<Broker>>, mut connection: Connection) {
-  logger::new_client_connected(connection.addr);
+  tracing::info!(addr = %connection.addr, "New client connected");
 
   let broker: Arc<Mutex<Broker>> = Arc::clone(broker);
 
   tokio::spawn(async move {
-    logger::handling_connection(connection.addr);
-
     read_messages(&broker, &mut connection).await;
-
-    logger::handling_connection_finished(connection.addr);
   });
 }
 
 fn handle_failed_connection(e: &Error) {
-  logger::handle_failed_connection(e);
+  tracing::error!(error = %e, "Failed to accept client connection");
 }
 
 async fn read_messages(broker: &Arc<Mutex<Broker>>, connection: &mut Connection) {
@@ -101,7 +96,7 @@ async fn read_message(broker: &Arc<Mutex<Broker>>, connection: &mut Connection) 
   match connection.reader.read(&mut connection.buffer).await {
     Ok(bytes) => match bytes {
       0 => {
-        logger::client_eof(connection.addr);
+        tracing::info!(addr = %connection.addr, "Client disconnected");
         ControlFlow::Break(())
       },
       n => {
@@ -110,21 +105,17 @@ async fn read_message(broker: &Arc<Mutex<Broker>>, connection: &mut Connection) 
       },
     },
     Err(e) => {
-      logger::reading_error(connection.addr, &e);
+      tracing::error!(addr = %connection.addr, error = %e, "Failed to read from client");
       ControlFlow::Break(())
     },
   }
 }
 
 async fn parse_messages(broker: &Arc<Mutex<Broker>>, connection: &mut Connection, n: usize) {
-  logger::message_received(connection.addr, &connection.buffer[..n]);
-
   connection
     .message_buffer
     .extend_from_slice(&connection.buffer[..n]);
   let messages: Vec<Message> = extract_messages(&mut connection.message_buffer);
-
-  logger::parsed_messages(&messages, &connection.message_buffer);
 
   for message in messages {
     connection.respond_to_message(broker, &message).await;

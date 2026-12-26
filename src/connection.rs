@@ -1,7 +1,6 @@
 use {
   crate::{
     broker::{Broker, PublishResult},
-    logger,
     message::Message,
   },
   std::{collections::HashMap, net::SocketAddr, sync::Arc},
@@ -59,8 +58,10 @@ impl Connection {
       .write_all(response.as_bytes())
       .await
     {
-      Ok(()) => logger::message_response(self.addr, &response),
-      Err(e) => logger::message_response_error(self.addr, &e),
+      Ok(()) => {},
+      Err(e) => {
+        tracing::error!(addr = %self.addr, error = %e, "Failed to write response to client");
+      },
     }
   }
 
@@ -73,7 +74,10 @@ impl Connection {
         self.handle_publish_message(broker, topic, m).await;
       },
       Message::Subscribe(topic) => self.respond_to_subscribe_message(broker, topic).await,
-      Message::Unknown(response) => self.handle_unknown_message(response).await,
+      Message::Unknown(response) => {
+        tracing::warn!(command = %response, "Received invalid command");
+        self.handle_unknown_message(response).await;
+      },
     }
   }
 
@@ -91,13 +95,11 @@ impl Connection {
       .await;
   }
 
-  // TODO: Handle already created topics
   async fn handle_topic_message(&self, broker: &Arc<Mutex<Broker>>, name: &str) {
-    broker.lock().await.create_topic(name);
-
-    logger::list_topics(&broker.lock().await.topics.keys());
-
-    self.write_to_client("CREATED\n".to_owned()).await;
+    match broker.lock().await.create_topic(name) {
+      Some(_) => self.write_to_client("CREATED\n".to_owned()).await,
+      None => self.write_to_client("ALREADY CREATED\n".to_owned()).await,
+    }
   }
 
   async fn handle_publish_message(&self, broker: &Arc<Mutex<Broker>>, topic: &str, message: &str) {
@@ -105,6 +107,8 @@ impl Connection {
 
     match publish_result {
       PublishResult::Published(n) => {
+        tracing::info!(topic = %topic, subscribers = n, "Message published");
+
         self
           .write_to_client(format!("OK (sent to {n} subscribers)\n").to_owned())
           .await;
@@ -138,7 +142,9 @@ impl Connection {
             .subscription_tasks
             .spawn(read_subscription(topic.clone(), receiver, writer));
 
-        self.subscriptions.insert(topic, abort_handle);
+        self.subscriptions.insert(topic.clone(), abort_handle);
+
+        tracing::info!(topic = %topic, "Subscription Created");
 
         self.write_to_client("SUBSCRIBED\n".to_owned()).await;
       },
@@ -160,17 +166,16 @@ async fn read_subscription(
         let mut writer: MutexGuard<'_, OwnedWriteHalf> = writer.lock().await;
         let response: String = format!("{topic}: {message}\n");
 
-        if let Err(_e) = writer.write_all(response.as_bytes()).await {
-          // log
+        if let Err(e) = writer.write_all(response.as_bytes()).await {
+          tracing::error!(topic = %topic, error = %e, "Failed to deliver message to subscriber");
           break;
         }
       },
-      Err(RecvError::Lagged(_)) => {
-        // log
-        // continue;
+      Err(RecvError::Lagged(n)) => {
+        tracing::warn!(topic = %topic, skipped_messages = n, "Subscriber lagged behind");
       },
       Err(RecvError::Closed) => {
-        // log
+        tracing::debug!(topic = %topic, "Subscription channel closed");
         break;
       },
     }

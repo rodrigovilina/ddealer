@@ -1,5 +1,4 @@
 use {
-  crate::logger,
   std::{collections::HashMap, sync::Arc},
   tokio::sync::{
     Mutex,
@@ -18,17 +17,15 @@ impl Broker {
     }))
   }
 
-  // TODO: Return whether it was newly created or not
-  pub fn create_topic(&mut self, name: &str) -> &Sender<String> {
-    let sender: &mut Sender<String> = self.topics.entry(name.to_string()).or_insert_with(|| {
-      let (sender, _): (Sender<String>, Receiver<String>) =
-        tokio::sync::broadcast::channel::<String>(16);
-      sender
-    });
-
-    logger::topic_created(name);
-
-    sender
+  pub fn create_topic(&mut self, name: &str) -> Option<&Sender<String>> {
+    if self.topics.contains_key(name) {
+      None
+    } else {
+      let (sender, _) = tokio::sync::broadcast::channel::<String>(16);
+      self.topics.insert(name.to_owned(), sender);
+      tracing::info!(topic = %name, "Topic Created");
+      self.topics.get(name)
+    }
   }
 
   pub fn publish(&self, name: &str, message: String) -> PublishResult {
