@@ -59,6 +59,8 @@ impl Server {
 
 #[tokio::main]
 async fn main() -> () {
+  tracing_subscriber::fmt::init();
+
   let server: Server = Server::new().await;
 
   loop {

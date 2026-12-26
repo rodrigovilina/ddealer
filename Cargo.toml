@@ -10,3 +10,5 @@ categories = ["asynchronous"]
 
 [dependencies]
 tokio = { version = "1.54.2", features = ["full"] }
+tracing = "0.1.45"
+tracing-subscriber = "0.3.24"
