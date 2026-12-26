@@ -1,7 +1,10 @@
 use {
   crate::logger,
-  std::collections::HashMap,
-  tokio::sync::broadcast::{Receiver, Sender},
+  std::{collections::HashMap, sync::Arc},
+  tokio::sync::{
+    Mutex,
+    broadcast::{Receiver, Sender},
+  },
 };
 
 pub struct Broker {
@@ -9,6 +12,12 @@ pub struct Broker {
 }
 
 impl Broker {
+  pub fn new() -> Arc<Mutex<Self>> {
+    Arc::new(Mutex::new(Self {
+      topics: HashMap::new(),
+    }))
+  }
+
   pub fn create_topic(&mut self, name: &str) -> &Sender<String> {
     let sender: &mut Sender<String> = self.topics.entry(name.to_string()).or_insert_with(|| {
       let (sender, _): (Sender<String>, Receiver<String>) =

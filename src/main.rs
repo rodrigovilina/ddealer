@@ -20,34 +20,49 @@ use {
     connection::Connection,
     protocol::{Message, extract_messages},
   },
-  std::{
-    collections::HashMap,
-    io::{self, Error},
-    ops::ControlFlow,
-    sync::Arc,
-  },
+  std::{io::Error, ops::ControlFlow, process::exit, sync::Arc},
   tokio::{io::AsyncReadExt, net::TcpListener, sync::Mutex},
 };
 
-#[tokio::main]
-async fn main() -> io::Result<()> {
-  let listener: TcpListener = TcpListener::bind("127.0.0.1:8080").await?;
-  let broker: Arc<Mutex<Broker>> = Arc::new(Mutex::new(Broker {
-    topics: HashMap::new(),
-  }));
+struct Server {
+  listener: TcpListener,
+  broker: Arc<Mutex<Broker>>,
+}
 
-  loop {
-    handle_connection(&broker, &listener).await;
+impl Server {
+  async fn new() -> Self {
+    let listener: Result<TcpListener, Error> = TcpListener::bind("127.0.0.1:8080").await;
+
+    match listener {
+      Ok(listener) => {
+        let broker: Arc<Mutex<Broker>> = Broker::new();
+
+        Self { listener, broker }
+      },
+      Err(e) => {
+        println!("Couldn't initialize TCP connection: {e}");
+        exit(1);
+      },
+    }
+  }
+
+  async fn handle_connection(&self) {
+    match self.listener.accept().await {
+      Ok((socket, addr)) => {
+        let connection: Connection = Connection::new(socket, addr);
+        handle_succesful_connection(&self.broker, connection);
+      },
+      Err(e) => handle_failed_connection(&e),
+    }
   }
 }
 
-async fn handle_connection(broker: &Arc<Mutex<Broker>>, listener: &TcpListener) {
-  match listener.accept().await {
-    Ok((socket, addr)) => {
-      let connection: Connection = Connection::new(socket, addr);
-      handle_succesful_connection(broker, connection);
-    },
-    Err(e) => handle_failed_connection(&e),
+#[tokio::main]
+async fn main() -> () {
+  let server: Server = Server::new().await;
+
+  loop {
+    let () = &server.handle_connection().await;
   }
 }
 
