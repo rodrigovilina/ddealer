@@ -1,8 +1,5 @@
 use {
-  crate::{
-    broker::{Broker, PublishResult},
-    message::Message,
-  },
+  crate::{broker::Broker, message::Message},
   std::{collections::HashMap, net::SocketAddr, sync::Arc},
   tokio::{
     io::AsyncWriteExt,
@@ -10,13 +7,17 @@ use {
       TcpStream,
       tcp::{OwnedReadHalf, OwnedWriteHalf},
     },
-    sync::{
-      Mutex, MutexGuard,
-      broadcast::{Receiver, error::RecvError},
-    },
+    sync::Mutex,
     task::{AbortHandle, JoinSet},
   },
 };
+
+mod empty;
+mod ping;
+mod publish;
+mod subscribe;
+mod topic;
+mod unknown;
 
 const BUFFER_SIZE: usize = 1024;
 
@@ -73,110 +74,10 @@ impl Connection {
       Message::Publish { topic, message: m } => {
         self.handle_publish_message(broker, topic, m).await;
       },
-      Message::Subscribe(topic) => self.respond_to_subscribe_message(broker, topic).await,
+      Message::Subscribe(topic) => self.handle_subscribe_message(broker, topic).await,
       Message::Unknown(response) => {
         tracing::warn!(command = %response, "Received invalid command");
         self.handle_unknown_message(response).await;
-      },
-    }
-  }
-
-  async fn handle_empty_message(&self) {
-    self.write_to_client("EMPTY\n".to_owned()).await;
-  }
-
-  async fn handle_ping_message(&self) {
-    self.write_to_client("PONG\n".to_owned()).await;
-  }
-
-  async fn handle_unknown_message(&self, response: &String) {
-    self
-      .write_to_client(format!("UNKOWN: {response:?}\n").to_owned())
-      .await;
-  }
-
-  async fn handle_topic_message(&self, broker: &Arc<Mutex<Broker>>, name: &str) {
-    match broker.lock().await.create_topic(name) {
-      Some(_) => self.write_to_client("CREATED\n".to_owned()).await,
-      None => self.write_to_client("ALREADY CREATED\n".to_owned()).await,
-    }
-  }
-
-  async fn handle_publish_message(&self, broker: &Arc<Mutex<Broker>>, topic: &str, message: &str) {
-    let publish_result: PublishResult = broker.lock().await.publish(topic, message.to_owned());
-
-    match publish_result {
-      PublishResult::Published(n) => {
-        tracing::info!(topic = %topic, subscribers = n, "Message published");
-
-        self
-          .write_to_client(format!("OK (sent to {n} subscribers)\n").to_owned())
-          .await;
-      },
-      PublishResult::NoSubscribers => {
-        self
-          .write_to_client("OK (sent to no subscribers)\n".to_string().clone())
-          .await;
-      },
-      PublishResult::TopicNotFound => self.write_to_client("TOPIC_NOT_FOUND\n".to_owned()).await,
-    }
-  }
-
-  async fn respond_to_subscribe_message(&mut self, broker: &Arc<Mutex<Broker>>, topic: &String) {
-    if self.subscriptions.contains_key(topic) {
-      self
-        .write_to_client("ALREADY SUBSCRIBED\n".to_owned())
-        .await;
-      return;
-    }
-
-    let receiver: Option<Receiver<String>> = broker.lock().await.subscribe(topic);
-
-    match receiver {
-      Some(receiver) => {
-        let topic: String = topic.to_owned();
-        let writer: Arc<Mutex<OwnedWriteHalf>> = Arc::clone(&self.writer);
-
-        let abort_handle: AbortHandle =
-          self
-            .subscription_tasks
-            .spawn(read_subscription(topic.clone(), receiver, writer));
-
-        self.subscriptions.insert(topic.clone(), abort_handle);
-
-        tracing::info!(topic = %topic, "Subscription Created");
-
-        self.write_to_client("SUBSCRIBED\n".to_owned()).await;
-      },
-      None => {
-        self.write_to_client("TOPIC NOT FOUND\n".to_owned()).await;
-      },
-    }
-  }
-}
-
-async fn read_subscription(
-  topic: String,
-  mut receiver: Receiver<String>,
-  writer: Arc<Mutex<OwnedWriteHalf>>,
-) {
-  loop {
-    match receiver.recv().await {
-      Ok(message) => {
-        let mut writer: MutexGuard<'_, OwnedWriteHalf> = writer.lock().await;
-        let response: String = format!("{topic}: {message}\n");
-
-        if let Err(e) = writer.write_all(response.as_bytes()).await {
-          tracing::error!(topic = %topic, error = %e, "Failed to deliver message to subscriber");
-          break;
-        }
-      },
-      Err(RecvError::Lagged(n)) => {
-        tracing::warn!(topic = %topic, skipped_messages = n, "Subscriber lagged behind");
-      },
-      Err(RecvError::Closed) => {
-        tracing::debug!(topic = %topic, "Subscription channel closed");
-        break;
       },
     }
   }

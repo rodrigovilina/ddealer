@@ -1,6 +1,7 @@
 use {
   crate::{
     broker::Broker,
+    config::Config,
     connection::Connection,
     message::{Message, extract_messages},
   },
@@ -14,8 +15,8 @@ pub struct Server {
 }
 
 impl Server {
-  pub async fn new() -> Self {
-    let listener: Result<TcpListener, Error> = TcpListener::bind("127.0.0.1:8080").await;
+  pub async fn new(config: Config) -> Self {
+    let listener: Result<TcpListener, Error> = TcpListener::bind(config.socket_addr()).await;
 
     match listener {
       Ok(listener) => {

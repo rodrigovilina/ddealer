@@ -10,16 +10,30 @@
 // #![warn(clippy::unwrap_used)]
 
 mod broker;
+mod config;
 mod connection;
 mod message;
 mod server;
 
-use crate::server::Server;
+use crate::{
+  config::{Config, ConfigError},
+  server::Server,
+};
 
 #[tokio::main]
 async fn main() -> () {
   tracing_subscriber::fmt::init();
 
-  let server: Server = Server::new().await;
-  server.start().await;
+  let config: Result<Config, ConfigError> = Config::new();
+
+  match config {
+    Ok(config) => {
+      let server: Server = Server::new(config).await;
+      server.start().await;
+    },
+    Err(ConfigError::AddrParseError(e)) => {
+      tracing::error!(error = %e, "Failed to parse the address");
+    },
+    Err(ConfigError::PortParseError(e)) => tracing::error!(error = %e, "Failed to parse the port"),
+  }
 }
