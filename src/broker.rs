@@ -18,6 +18,7 @@ impl Broker {
     }))
   }
 
+  // TODO: Return whether it was newly created or not
   pub fn create_topic(&mut self, name: &str) -> &Sender<String> {
     let sender: &mut Sender<String> = self.topics.entry(name.to_string()).or_insert_with(|| {
       let (sender, _): (Sender<String>, Receiver<String>) =
@@ -44,10 +45,10 @@ impl Broker {
       .map_or(PublishResult::NoSubscribers, PublishResult::Published)
   }
 
-  pub fn subscribe(&self, topic: &String) -> Receiver<String> {
-    let sender: &Sender<String> = self.topics.get(topic).unwrap();
+  pub fn subscribe(&self, topic: &String) -> Option<Receiver<String>> {
+    let sender: Option<&Sender<String>> = self.topics.get(topic);
 
-    sender.subscribe()
+    sender.map(tokio::sync::broadcast::Sender::subscribe)
   }
 }
 

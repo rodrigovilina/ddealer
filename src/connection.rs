@@ -91,6 +91,7 @@ impl Connection {
       .await;
   }
 
+  // TODO: Handle already created topics
   async fn handle_topic_message(&self, broker: &Arc<Mutex<Broker>>, name: &str) {
     broker.lock().await.create_topic(name);
 
@@ -118,19 +119,33 @@ impl Connection {
   }
 
   async fn respond_to_subscribe_message(&mut self, broker: &Arc<Mutex<Broker>>, topic: &String) {
-    let receiver: Receiver<String> = broker.lock().await.subscribe(topic);
-
-    let topic: String = topic.to_owned();
-    let writer: Arc<Mutex<OwnedWriteHalf>> = Arc::clone(&self.writer);
-
-    let abort_handle: AbortHandle =
+    if self.subscriptions.contains_key(topic) {
       self
-        .subscription_tasks
-        .spawn(read_subscription(topic.clone(), receiver, writer));
+        .write_to_client("ALREADY SUBSCRIBED\n".to_owned())
+        .await;
+      return;
+    }
 
-    self.subscriptions.insert(topic, abort_handle);
+    let receiver: Option<Receiver<String>> = broker.lock().await.subscribe(topic);
 
-    self.write_to_client("SUBSCRIBED\n".to_owned()).await;
+    match receiver {
+      Some(receiver) => {
+        let topic: String = topic.to_owned();
+        let writer: Arc<Mutex<OwnedWriteHalf>> = Arc::clone(&self.writer);
+
+        let abort_handle: AbortHandle =
+          self
+            .subscription_tasks
+            .spawn(read_subscription(topic.clone(), receiver, writer));
+
+        self.subscriptions.insert(topic, abort_handle);
+
+        self.write_to_client("SUBSCRIBED\n".to_owned()).await;
+      },
+      None => {
+        self.write_to_client("TOPIC NOT FOUND\n".to_owned()).await;
+      },
+    }
   }
 }
 
