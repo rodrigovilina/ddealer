@@ -33,16 +33,16 @@ impl Broker {
     })
   }
 
-  fn publish_to_sender(sender: &Sender<String>, message: String) -> PublishResult {
-    sender
-      .send(message)
-      .map_or(PublishResult::NoSubscribers, PublishResult::Published)
-  }
-
   pub fn subscribe(&self, topic: &String) -> Option<Receiver<String>> {
     let sender: Option<&Sender<String>> = self.topics.get(topic);
 
     sender.map(tokio::sync::broadcast::Sender::subscribe)
+  }
+
+  fn publish_to_sender(sender: &Sender<String>, message: String) -> PublishResult {
+    sender
+      .send(message)
+      .map_or(PublishResult::NoSubscribers, PublishResult::Published)
   }
 }
 
