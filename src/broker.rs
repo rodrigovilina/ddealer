@@ -1,9 +1,6 @@
 use {
-  std::{collections::HashMap, sync::Arc},
-  tokio::sync::{
-    Mutex,
-    broadcast::{Receiver, Sender},
-  },
+  std::collections::HashMap,
+  tokio::sync::broadcast::{Receiver, Sender},
 };
 
 pub struct Broker {
@@ -11,10 +8,10 @@ pub struct Broker {
 }
 
 impl Broker {
-  pub fn new() -> Arc<Mutex<Self>> {
-    Arc::new(Mutex::new(Self {
+  pub fn new() -> Self {
+    Self {
       topics: HashMap::new(),
-    }))
+    }
   }
 
   pub fn create_topic(&mut self, name: &str) -> Option<&Sender<String>> {
