@@ -1,5 +1,8 @@
 use {
-  crate::{broker::Broker, message::Message},
+  crate::{
+    broker::Broker,
+    message::{Message, ParseError},
+  },
   std::{collections::HashMap, net::SocketAddr, sync::Arc},
   tokio::{
     io::AsyncWriteExt,
@@ -17,7 +20,6 @@ mod ping;
 mod publish;
 mod subscribe;
 mod topic;
-mod unknown;
 
 const BUFFER_SIZE: usize = 1024;
 
@@ -75,9 +77,21 @@ impl Connection {
         self.handle_publish_message(broker, topic, m).await;
       },
       Message::Subscribe(topic) => self.handle_subscribe_message(broker, topic).await,
-      Message::Unknown(response) => {
-        tracing::warn!(command = %response, "Received invalid command");
-        self.handle_unknown_message(response).await;
+    }
+  }
+
+  pub async fn respond_to_parse_error(&self, parse_error: &ParseError) {
+    match parse_error {
+      ParseError::InvalidTopic(t) => self.write_to_client(format!("INVALID TOPIC ({t})\n")).await,
+      ParseError::MissingArguments => self.write_to_client("MISSING ARGUMENTS\n".into()).await,
+      ParseError::MissingMessageSeparator => {
+        self
+          .write_to_client("MISSING MESSAGE SEPARATOR\n".into())
+          .await;
+      },
+      ParseError::MissingTopic => self.write_to_client("MISSING TOPIC\n".into()).await,
+      ParseError::UnknownCommand(command) => {
+        self.write_to_client(format!("UNKOWN: {command:?}\n")).await;
       },
     }
   }

@@ -3,7 +3,7 @@ use {
     broker::Broker,
     config::Config,
     connection::Connection,
-    message::{Message, extract_messages},
+    message::{Message, ParseError, extract_messages},
   },
   std::{io::Error, ops::ControlFlow, process::exit, sync::Arc},
   tokio::{io::AsyncReadExt, net::TcpListener, sync::Mutex},
@@ -96,9 +96,12 @@ async fn parse_messages(broker: &Arc<Mutex<Broker>>, connection: &mut Connection
   connection
     .message_buffer
     .extend_from_slice(&connection.buffer[..n]);
-  let messages: Vec<Message> = extract_messages(&mut connection.message_buffer);
+  let messages: Vec<Result<Message, ParseError>> = extract_messages(&mut connection.message_buffer);
 
   for message in messages {
-    connection.respond_to_message(broker, &message).await;
+    match message {
+      Ok(message) => connection.respond_to_message(broker, &message).await,
+      Err(parse_error) => connection.respond_to_parse_error(&parse_error).await,
+    }
   }
 }

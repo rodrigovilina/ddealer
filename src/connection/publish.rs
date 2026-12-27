@@ -29,7 +29,7 @@ impl Connection {
           .write_to_client("OK (sent to no subscribers)\n".to_string().clone())
           .await;
       },
-      PublishResult::TopicNotFound => self.write_to_client("TOPIC_NOT_FOUND\n".to_owned()).await,
+      PublishResult::TopicNotFound => self.write_to_client("TOPIC NOT FOUND\n".to_owned()).await,
     }
   }
 }
