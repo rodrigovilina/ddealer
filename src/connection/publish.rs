@@ -20,14 +20,10 @@ impl Connection {
       PublishResult::Published(n) => {
         tracing::info!(topic = %topic, subscribers = n, "Message published");
 
-        self
-          .write_to_client(format!("OK (sent to {n} subscribers)\n").to_owned())
-          .await;
+        self.write_to_client(format!("OK ({n})\n").to_owned()).await;
       },
       PublishResult::NoSubscribers => {
-        self
-          .write_to_client("OK (sent to no subscribers)\n".to_string().clone())
-          .await;
+        self.write_to_client("OK (0)\n".to_string().clone()).await;
       },
       PublishResult::TopicNotFound => self.write_to_client("TOPIC NOT FOUND\n".to_owned()).await,
     }
