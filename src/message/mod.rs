@@ -106,5 +106,5 @@ fn extract_message(
 }
 
 #[cfg(test)]
-#[path = "./tests/message_tests.rs"]
+#[path = "../tests/message_tests.rs"]
 mod message_tests;
