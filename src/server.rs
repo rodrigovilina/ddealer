@@ -77,7 +77,17 @@ async fn read_message(broker: &Arc<Mutex<Broker>>, connection: &mut Connection) 
         ControlFlow::Break(())
       },
       n => {
-        parse_messages(broker, connection, n).await;
+        let messages: Vec<Result<Message, ParseError>> = parse_messages(connection, n);
+
+        for message in messages {
+          match message {
+            Ok(message) => connection.respond_to_message(broker, &message).await,
+            Err(parse_error) => match connection.respond_to_parse_error(&parse_error).await {
+              Ok(()) => {},
+              Err(_) => return ControlFlow::Break(()),
+            },
+          }
+        }
         ControlFlow::Continue(())
       },
     },
@@ -88,16 +98,9 @@ async fn read_message(broker: &Arc<Mutex<Broker>>, connection: &mut Connection) 
   }
 }
 
-async fn parse_messages(broker: &Arc<Mutex<Broker>>, connection: &mut Connection, n: usize) {
+fn parse_messages(connection: &mut Connection, n: usize) -> Vec<Result<Message, ParseError>> {
   connection
     .message_buffer
     .extend_from_slice(&connection.buffer[..n]);
-  let messages: Vec<Result<Message, ParseError>> = extract_messages(&mut connection.message_buffer);
-
-  for message in messages {
-    match message {
-      Ok(message) => connection.respond_to_message(broker, &message).await,
-      Err(parse_error) => connection.respond_to_parse_error(&parse_error).await,
-    }
-  }
+  extract_messages(&mut connection.message_buffer)
 }

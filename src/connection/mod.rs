@@ -3,7 +3,7 @@ use {
     broker::Broker,
     message::{Message, ParseError},
   },
-  std::{collections::HashMap, net::SocketAddr, sync::Arc},
+  std::{collections::HashMap, io::Error, net::SocketAddr, sync::Arc},
   tokio::{
     io::AsyncWriteExt,
     net::{
@@ -68,6 +68,15 @@ impl Connection {
     }
   }
 
+  pub async fn try_write_to_client(&self, response: String) -> Result<(), Error> {
+    self
+      .writer
+      .lock()
+      .await
+      .write_all(response.as_bytes())
+      .await
+  }
+
   pub async fn respond_to_message(&mut self, broker: &Arc<Mutex<Broker>>, message: &Message) {
     match message {
       Message::Empty => self.handle_empty_message().await,
@@ -80,7 +89,7 @@ impl Connection {
     }
   }
 
-  pub async fn respond_to_parse_error(&self, parse_error: &ParseError) {
+  pub async fn respond_to_parse_error(&self, parse_error: &ParseError) -> Result<(), Error> {
     let response: String = match parse_error {
       ParseError::InvalidTopic(t) => format!("INVALID TOPIC ({t})\n"),
       ParseError::MissingArguments => "MISSING ARGUMENTS\n".into(),
@@ -89,6 +98,6 @@ impl Connection {
       ParseError::UnknownCommand(command) => format!("UNKOWN: {command:?}\n"),
     };
 
-    self.write_to_client(response).await;
+    self.try_write_to_client(response).await
   }
 }
