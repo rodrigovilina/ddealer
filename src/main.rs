@@ -7,15 +7,9 @@
 #![warn(clippy::suspicious)]
 #![warn(clippy::expect_used)]
 #![warn(clippy::panic)]
-// #![warn(clippy::unwrap_used)]
+#![warn(clippy::unwrap_used)]
 
-mod broker;
-mod config;
-mod connection;
-mod message;
-mod server;
-
-use crate::{
+use ddealer::{
   config::{Config, ConfigError},
   server::Server,
 };
