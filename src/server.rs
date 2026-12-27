@@ -5,7 +5,7 @@ use {
     connection::Connection,
     message::{Message, ParseError, extract_messages},
   },
-  std::{io::Error, ops::ControlFlow, sync::Arc},
+  std::{io::Error, net::SocketAddr, ops::ControlFlow, sync::Arc},
   tokio::{io::AsyncReadExt, net::TcpListener, sync::Mutex},
 };
 
@@ -23,10 +23,14 @@ impl Server {
     Ok(Self { listener, broker })
   }
 
-  pub async fn start(&self) {
+  pub async fn start(self) {
     loop {
       let () = self.handle_connection().await;
     }
+  }
+
+  pub fn local_addr(&self) -> Result<SocketAddr, Error> {
+    self.listener.local_addr()
   }
 
   async fn handle_connection(&self) {

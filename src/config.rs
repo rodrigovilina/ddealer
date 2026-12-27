@@ -30,6 +30,11 @@ impl Config {
   }
 
   #[must_use]
+  pub const fn from(ip: IpAddr, port: u16) -> Self {
+    Self { ip, port }
+  }
+
+  #[must_use]
   pub const fn socket_addr(&self) -> SocketAddr {
     SocketAddr::new(self.ip, self.port)
   }
