@@ -1,6 +1,9 @@
-use ddealer::{
-  config::{Config, ConfigError},
-  server::Server,
+use {
+  ddealer::{
+    config::{Config, ConfigError},
+    server::Server,
+  },
+  std::io::Error,
 };
 
 #[tokio::main]
@@ -11,8 +14,12 @@ async fn main() -> () {
 
   match config {
     Ok(config) => {
-      let server: Server = Server::new(config).await;
-      server.start().await;
+      let server: Result<Server, Error> = Server::new(config).await;
+
+      match server {
+        Ok(server) => server.start().await,
+        Err(e) => tracing::error!(error = %e, "Couldn't initialize TCP connection"),
+      }
     },
     Err(ConfigError::AddrParseError(e)) => {
       tracing::error!(error = %e, "Failed to parse the address");

@@ -5,7 +5,7 @@ use {
     connection::Connection,
     message::{Message, ParseError, extract_messages},
   },
-  std::{io::Error, ops::ControlFlow, process::exit, sync::Arc},
+  std::{io::Error, ops::ControlFlow, sync::Arc},
   tokio::{io::AsyncReadExt, net::TcpListener, sync::Mutex},
 };
 
@@ -15,20 +15,12 @@ pub struct Server {
 }
 
 impl Server {
-  pub async fn new(config: Config) -> Self {
-    let listener: Result<TcpListener, Error> = TcpListener::bind(config.socket_addr()).await;
+  pub async fn new(config: Config) -> Result<Self, Error> {
+    let listener: TcpListener = TcpListener::bind(config.socket_addr()).await?;
 
-    match listener {
-      Ok(listener) => {
-        let broker: Arc<Mutex<Broker>> = Arc::new(Mutex::new(Broker::new()));
+    let broker: Arc<Mutex<Broker>> = Arc::new(Mutex::new(Broker::new()));
 
-        Self { listener, broker }
-      },
-      Err(e) => {
-        tracing::error!(error = %e, "Couldn't initialize TCP connection");
-        exit(1);
-      },
-    }
+    Ok(Self { listener, broker })
   }
 
   pub async fn start(&self) {
