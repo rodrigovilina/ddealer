@@ -6,7 +6,7 @@ mod broker_tests {
     let broker: Broker = Broker::new();
     let expected_keys: HashSet<&String> = HashSet::new();
 
-    assert_eq!(broker.topics.keys().collect::<HashSet<_>>(), expected_keys)
+    assert_eq!(broker.topics.keys().collect::<HashSet<_>>(), expected_keys);
   }
 
   #[test]
@@ -40,7 +40,7 @@ mod broker_tests {
 
     let result: PublishResult = broker.publish("test", "test".into());
 
-    assert_eq!(result, PublishResult::TopicNotFound)
+    assert_eq!(result, PublishResult::TopicNotFound);
   }
 
   #[test]
@@ -50,7 +50,7 @@ mod broker_tests {
 
     let result: PublishResult = broker.publish("test", "test".into());
 
-    assert_eq!(result, PublishResult::NoSubscribers)
+    assert_eq!(result, PublishResult::NoSubscribers);
   }
 
   #[test]
@@ -62,6 +62,6 @@ mod broker_tests {
 
     let result: PublishResult = broker.publish("test", "test".into());
 
-    assert_eq!(result, PublishResult::Published(1))
+    assert_eq!(result, PublishResult::Published(1));
   }
 }

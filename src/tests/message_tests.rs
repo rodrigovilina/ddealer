@@ -5,14 +5,14 @@ mod message_tests {
   fn test_parse_empty_message() {
     let empty_message: Message = Message::parse("").unwrap();
 
-    assert_eq!(empty_message, Message::Empty)
+    assert_eq!(empty_message, Message::Empty);
   }
 
   #[test]
   fn test_parse_ping_message() {
     let ping_message: Message = Message::parse("PING").unwrap();
 
-    assert_eq!(ping_message, Message::Ping)
+    assert_eq!(ping_message, Message::Ping);
   }
 
   #[test]
@@ -35,7 +35,7 @@ mod message_tests {
       Message::parse("PUBLISH test ").unwrap(),
       Message::Publish {
         topic: "test".into(),
-        message: "".into()
+        message: String::new()
       }
     );
 
@@ -88,7 +88,7 @@ mod message_tests {
 
     assert_eq!(
       Message::parse("PUBLISH  test").unwrap_err(),
-      ParseError::InvalidTopic("".into())
+      ParseError::InvalidTopic(String::new())
     );
   }
 
@@ -165,7 +165,7 @@ mod message_tests {
     assert_eq!(
       unknown_command_message,
       ParseError::UnknownCommand("UNKNOWN".into())
-    )
+    );
   }
 
   #[test]
@@ -182,7 +182,7 @@ mod message_tests {
 
   #[test]
   fn test_extract_message_ping() {
-    let mut message_buffer: Vec<u8> = "PING\n".as_bytes().into();
+    let mut message_buffer: Vec<u8> = b"PING\n".into();
     let mut messages: Vec<Result<Message, ParseError>> = Vec::new();
     let expected_messages: Vec<Result<Message, ParseError>> =
       Vec::from([Result::Ok(Message::Ping)]);
@@ -196,19 +196,19 @@ mod message_tests {
 
   #[test]
   fn test_extract_message_incomplete() {
-    let mut message_buffer: Vec<u8> = "PING".as_bytes().into();
+    let mut message_buffer: Vec<u8> = b"PING".into();
     let mut messages: Vec<Result<Message, ParseError>> = Vec::new();
 
     let control_flow: ControlFlow<()> = extract_message(&mut message_buffer, &mut messages);
 
-    assert_eq!(message_buffer, Vec::from("PING".as_bytes()));
+    assert_eq!(message_buffer, Vec::from(b"PING"));
     assert_eq!(messages, Vec::new());
     assert_eq!(control_flow, ControlFlow::Break(()));
   }
 
   #[test]
   fn test_extract_messages() {
-    let mut message_buffer: Vec<u8> = "PING\nASDF\nASDF".as_bytes().into();
+    let mut message_buffer: Vec<u8> = b"PING\nASDF\nASDF".into();
     let messages: Vec<Result<Message, ParseError>> = extract_messages(&mut message_buffer);
 
     let expected_messages: Vec<Result<Message, ParseError>> = Vec::from([
@@ -216,7 +216,7 @@ mod message_tests {
       Result::Err(ParseError::UnknownCommand("ASDF".into())),
     ]);
 
-    assert_eq!(message_buffer, Vec::from("ASDF".as_bytes()));
+    assert_eq!(message_buffer, Vec::from(b"ASDF"));
     assert_eq!(messages, expected_messages);
   }
 }
