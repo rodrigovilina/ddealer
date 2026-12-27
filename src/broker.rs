@@ -25,8 +25,8 @@ impl Broker {
     }
   }
 
-  pub fn publish(&self, name: &str, message: String) -> PublishResult {
-    let sender: Option<&Sender<String>> = self.topics.get(name);
+  pub fn publish(&self, topic: &str, message: String) -> PublishResult {
+    let sender: Option<&Sender<String>> = self.topics.get(topic);
 
     sender.map_or(PublishResult::TopicNotFound, |sender: &Sender<String>| {
       Self::publish_to_sender(sender, message)
@@ -46,8 +46,13 @@ impl Broker {
   }
 }
 
+#[derive(Debug, PartialEq, Eq)]
 pub enum PublishResult {
   Published(usize),
   NoSubscribers,
   TopicNotFound,
 }
+
+#[cfg(test)]
+#[path = "./tests/broker_tests.rs"]
+mod broker_tests;

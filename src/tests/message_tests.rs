@@ -167,4 +167,56 @@ mod message_tests {
       ParseError::UnknownCommand("UNKNOWN".into())
     )
   }
+
+  #[test]
+  fn test_extract_message_empty() {
+    let mut message_buffer: Vec<u8> = Vec::new();
+    let mut messages: Vec<Result<Message, ParseError>> = Vec::new();
+
+    let control_flow: ControlFlow<()> = extract_message(&mut message_buffer, &mut messages);
+
+    assert_eq!(message_buffer, Vec::new());
+    assert_eq!(messages, Vec::new());
+    assert_eq!(control_flow, ControlFlow::Break(()));
+  }
+
+  #[test]
+  fn test_extract_message_ping() {
+    let mut message_buffer: Vec<u8> = "PING\n".as_bytes().into();
+    let mut messages: Vec<Result<Message, ParseError>> = Vec::new();
+    let expected_messages: Vec<Result<Message, ParseError>> =
+      Vec::from([Result::Ok(Message::Ping)]);
+
+    let control_flow: ControlFlow<()> = extract_message(&mut message_buffer, &mut messages);
+
+    assert_eq!(message_buffer, Vec::new());
+    assert_eq!(messages, expected_messages);
+    assert_eq!(control_flow, ControlFlow::Continue(()));
+  }
+
+  #[test]
+  fn test_extract_message_incomplete() {
+    let mut message_buffer: Vec<u8> = "PING".as_bytes().into();
+    let mut messages: Vec<Result<Message, ParseError>> = Vec::new();
+
+    let control_flow: ControlFlow<()> = extract_message(&mut message_buffer, &mut messages);
+
+    assert_eq!(message_buffer, Vec::from("PING".as_bytes()));
+    assert_eq!(messages, Vec::new());
+    assert_eq!(control_flow, ControlFlow::Break(()));
+  }
+
+  #[test]
+  fn test_extract_messages() {
+    let mut message_buffer: Vec<u8> = "PING\nASDF\nASDF".as_bytes().into();
+    let messages: Vec<Result<Message, ParseError>> = extract_messages(&mut message_buffer);
+
+    let expected_messages: Vec<Result<Message, ParseError>> = Vec::from([
+      Result::Ok(Message::Ping),
+      Result::Err(ParseError::UnknownCommand("ASDF".into())),
+    ]);
+
+    assert_eq!(message_buffer, Vec::from("ASDF".as_bytes()));
+    assert_eq!(messages, expected_messages);
+  }
 }
