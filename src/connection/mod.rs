@@ -81,18 +81,14 @@ impl Connection {
   }
 
   pub async fn respond_to_parse_error(&self, parse_error: &ParseError) {
-    match parse_error {
-      ParseError::InvalidTopic(t) => self.write_to_client(format!("INVALID TOPIC ({t})\n")).await,
-      ParseError::MissingArguments => self.write_to_client("MISSING ARGUMENTS\n".into()).await,
-      ParseError::MissingMessageSeparator => {
-        self
-          .write_to_client("MISSING MESSAGE SEPARATOR\n".into())
-          .await;
-      },
-      ParseError::MissingTopic => self.write_to_client("MISSING TOPIC\n".into()).await,
-      ParseError::UnknownCommand(command) => {
-        self.write_to_client(format!("UNKOWN: {command:?}\n")).await;
-      },
-    }
+    let response: String = match parse_error {
+      ParseError::InvalidTopic(t) => format!("INVALID TOPIC ({t})\n"),
+      ParseError::MissingArguments => "MISSING ARGUMENTS\n".into(),
+      ParseError::MissingMessageSeparator => "MISSING MESSAGE SEPARATOR\n".into(),
+      ParseError::MissingTopic => "MISSING TOPIC\n".into(),
+      ParseError::UnknownCommand(command) => format!("UNKOWN: {command:?}\n"),
+    };
+
+    self.write_to_client(response).await;
   }
 }

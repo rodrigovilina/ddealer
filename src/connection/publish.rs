@@ -16,16 +16,16 @@ impl Connection {
   ) {
     let publish_result: PublishResult = broker.lock().await.publish(topic, message.to_owned());
 
-    match publish_result {
+    let response: String = match publish_result {
       PublishResult::Published(n) => {
         tracing::info!(topic = %topic, subscribers = n, "Message published");
 
-        self.write_to_client(format!("OK ({n})\n").to_owned()).await;
+        format!("OK ({n})\n")
       },
-      PublishResult::NoSubscribers => {
-        self.write_to_client("OK (0)\n".to_string().clone()).await;
-      },
-      PublishResult::TopicNotFound => self.write_to_client("TOPIC NOT FOUND\n".to_owned()).await,
-    }
+      PublishResult::NoSubscribers => "OK (0)\n".into(),
+      PublishResult::TopicNotFound => "TOPIC NOT FOUND\n".into(),
+    };
+
+    self.write_to_client(response).await;
   }
 }
