@@ -12,3 +12,15 @@ categories = ["asynchronous"]
 tokio = { version = "1.54.2", features = ["full"] }
 tracing = "0.1.45"
 tracing-subscriber = "0.3.24"
+
+[lints.clippy]
+cargo = "warn"
+complexity = "warn"
+nursery = "warn"
+pedantic = "warn"
+perf = "warn"
+style = "warn"
+suspicious = "warn"
+expect_used = "warn"
+panic = "warn"
+unwrap_used = "warn"

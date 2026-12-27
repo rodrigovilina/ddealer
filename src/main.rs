@@ -1,14 +1,3 @@
-#![warn(clippy::cargo)]
-#![warn(clippy::complexity)]
-#![warn(clippy::nursery)]
-#![warn(clippy::pedantic)]
-#![warn(clippy::perf)]
-#![warn(clippy::style)]
-#![warn(clippy::suspicious)]
-#![warn(clippy::expect_used)]
-#![warn(clippy::panic)]
-#![warn(clippy::unwrap_used)]
-
 use ddealer::{
   config::{Config, ConfigError},
   server::Server,
