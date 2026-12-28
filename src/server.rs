@@ -3,7 +3,7 @@ use {
     broker::Broker,
     config::Config,
     connection::Connection,
-    message::{Message, ParseError, extract_messages},
+    message::{Message, ParseError, extract::extract_messages},
   },
   std::{io::Error, net::SocketAddr, ops::ControlFlow, sync::Arc},
   tokio::{io::AsyncReadExt, net::TcpListener, sync::Mutex},
