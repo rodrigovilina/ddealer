@@ -2,7 +2,7 @@ use {
   crate::{
     broker::Broker,
     connection::Connection,
-    message::{Message, ParseError, extract::extract_messages},
+    message::{Message, extract_messages},
   },
   std::{ops::ControlFlow, sync::Arc},
   tokio::{io::AsyncReadExt, sync::Mutex},
@@ -37,7 +37,7 @@ async fn read_message(broker: &Arc<Mutex<Broker>>, connection: &mut Connection) 
         ControlFlow::Break(())
       },
       n => {
-        let messages: Vec<Result<Message, ParseError>> = parse_messages(connection, n);
+        let messages: Vec<Result<Message, serde_json::Error>> = parse_messages(connection, n);
 
         for message in messages {
           match message {
@@ -58,7 +58,10 @@ async fn read_message(broker: &Arc<Mutex<Broker>>, connection: &mut Connection) 
   }
 }
 
-fn parse_messages(connection: &mut Connection, n: usize) -> Vec<Result<Message, ParseError>> {
+fn parse_messages(
+  connection: &mut Connection,
+  n: usize,
+) -> Vec<Result<Message, serde_json::Error>> {
   connection
     .message_buffer
     .extend_from_slice(&connection.buffer[..n]);

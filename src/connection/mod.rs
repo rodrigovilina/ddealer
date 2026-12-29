@@ -11,7 +11,6 @@ use {
   },
 };
 
-mod empty;
 mod ping;
 mod publish;
 mod respond;

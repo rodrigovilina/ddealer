@@ -1,8 +1,12 @@
 use {
-  ddealer::{config::Config, server::Server},
+  ddealer::{
+    config::Config,
+    message::{Command, Message},
+    server::Server,
+  },
   std::net::{IpAddr, SocketAddr},
   tokio::{
-    io::{AsyncReadExt, AsyncWriteExt},
+    io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
     net::TcpStream,
   },
 };
@@ -22,179 +26,212 @@ async fn connect_to_server() -> TcpStream {
   TcpStream::connect(addr).await.unwrap()
 }
 
-#[tokio::test]
-async fn server_accepts_connections() {
-  let mut client: TcpStream = connect_to_server().await;
-  client.write_all(b"PING\n").await.unwrap();
+async fn get_response(client: &mut TcpStream, message: &Message) -> String {
+  let message: Vec<u8> = format!("{}\n", serde_json::to_string(message).unwrap()).into_bytes();
+  client.write_all(&message).await.unwrap();
+  let mut reader: BufReader<&mut TcpStream> = BufReader::new(client);
 
-  let mut buffer: [u8; 5] = [0; 5];
-  client.read_exact(&mut buffer).await.unwrap();
+  let mut response: String = String::new();
+  reader.read_line(&mut response).await.unwrap();
 
-  assert_eq!(&buffer, b"PONG\n");
+  response
 }
 
 #[tokio::test]
-async fn server_accepts_empty_message() {
+async fn server_accepts_connections() {
   let mut client: TcpStream = connect_to_server().await;
-  client.write_all(b"\n").await.unwrap();
+  let message: Message = Message {
+    id: None,
+    timestamp: None,
+    command: Command::Ping,
+  };
+  let response: String = get_response(&mut client, &message).await;
 
-  let mut buffer: [u8; 6] = [0; 6];
-  client.read_exact(&mut buffer).await.unwrap();
-
-  assert_eq!(&buffer, b"EMPTY\n");
+  assert_eq!(&response, "PONG\n");
 }
 
 #[tokio::test]
 async fn server_creates_topic() {
   let mut client: TcpStream = connect_to_server().await;
-  client.write_all(b"TOPIC test\n").await.unwrap();
+  let message: Message = Message {
+    id: None,
+    timestamp: None,
+    command: Command::Topic {
+      name: "test".into(),
+    },
+  };
+  let response: String = get_response(&mut client, &message).await;
 
-  let mut buffer: [u8; 8] = [0; 8];
-  client.read_exact(&mut buffer).await.unwrap();
-
-  assert_eq!(&buffer, b"CREATED\n");
-}
-
-#[tokio::test]
-async fn server_creates_topic_malformed() {
-  let mut client: TcpStream = connect_to_server().await;
-  client.write_all(b"TOPIC\n").await.unwrap();
-
-  let mut buffer: [u8; 14] = [0; 14];
-  client.read_exact(&mut buffer).await.unwrap();
-
-  assert_eq!(&buffer, b"MISSING TOPIC\n");
-
-  client.write_all(b"TOPIC \n").await.unwrap();
-
-  let mut buffer: [u8; 14] = [0; 14];
-  client.read_exact(&mut buffer).await.unwrap();
-
-  assert_eq!(&buffer, b"MISSING TOPIC\n");
+  assert_eq!(&response, "CREATED\n");
 }
 
 #[tokio::test]
 async fn server_handles_duplicate_topic() {
   let mut client: TcpStream = connect_to_server().await;
-  client.write_all(b"TOPIC test\n").await.unwrap();
+  let message: Message = Message {
+    id: None,
+    timestamp: None,
+    command: Command::Topic {
+      name: "test".into(),
+    },
+  };
+  let response: String = get_response(&mut client, &message).await;
 
-  let mut buffer: [u8; 8] = [0; 8];
-  client.read_exact(&mut buffer).await.unwrap();
+  assert_eq!(&response, "CREATED\n");
 
-  assert_eq!(&buffer, b"CREATED\n");
+  let response: String = get_response(&mut client, &message).await;
 
-  client.write_all(b"TOPIC test\n").await.unwrap();
-
-  let mut buffer: [u8; 16] = [0; 16];
-  client.read_exact(&mut buffer).await.unwrap();
-
-  assert_eq!(&buffer, b"ALREADY CREATED\n");
+  assert_eq!(&response, "ALREADY CREATED\n");
 }
 
 #[tokio::test]
 async fn server_publish_to_inexistant_topic() {
   let mut client: TcpStream = connect_to_server().await;
-  client.write_all(b"PUBLISH test test\n").await.unwrap();
+  let message: Message = Message {
+    id: None,
+    timestamp: None,
+    command: Command::Publish {
+      topic: "test".into(),
+      message: "test".into(),
+    },
+  };
+  let response: String = get_response(&mut client, &message).await;
 
-  let mut buffer: [u8; 16] = [0; 16];
-  client.read_exact(&mut buffer).await.unwrap();
-
-  assert_eq!(&buffer, b"TOPIC NOT FOUND\n");
+  assert_eq!(&response, "TOPIC NOT FOUND\n");
 }
 
 #[tokio::test]
 async fn server_publish_to_no_subscribers() {
   let mut client: TcpStream = connect_to_server().await;
-  client.write_all(b"TOPIC test\n").await.unwrap();
+  let message: Message = Message {
+    id: None,
+    timestamp: None,
+    command: Command::Topic {
+      name: "test".into(),
+    },
+  };
+  let _: String = get_response(&mut client, &message).await;
 
-  let mut buffer: [u8; 8] = [0; 8];
-  client.read_exact(&mut buffer).await.unwrap();
+  let message: Message = Message {
+    id: None,
+    timestamp: None,
+    command: Command::Publish {
+      topic: "test".into(),
+      message: "test".into(),
+    },
+  };
 
-  client.write_all(b"PUBLISH test test\n").await.unwrap();
+  let response: String = get_response(&mut client, &message).await;
 
-  let mut buffer: [u8; 7] = [0; 7];
-  client.read_exact(&mut buffer).await.unwrap();
-
-  assert_eq!(&buffer, b"OK (0)\n");
+  assert_eq!(&response, "OK (0)\n");
 }
 
 #[tokio::test]
 async fn server_publish_to_single_subscribers() {
   let mut client: TcpStream = connect_to_server().await;
-  client.write_all(b"TOPIC test\n").await.unwrap();
+  let message: Message = Message {
+    id: None,
+    timestamp: None,
+    command: Command::Topic {
+      name: "test".into(),
+    },
+  };
+  let _: String = get_response(&mut client, &message).await;
 
-  let mut buffer: [u8; 8] = [0; 8];
-  client.read_exact(&mut buffer).await.unwrap();
+  let message: Message = Message {
+    id: None,
+    timestamp: None,
+    command: Command::Subscribe {
+      name: "test".into(),
+    },
+  };
+  let response: String = get_response(&mut client, &message).await;
+  assert_eq!(&response, "SUBSCRIBED\n");
 
-  client.write_all(b"SUBSCRIBE test\n").await.unwrap();
-
-  let mut buffer: [u8; 11] = [0; 11];
-  client.read_exact(&mut buffer).await.unwrap();
-
-  assert_eq!(&buffer, b"SUBSCRIBED\n");
-
-  client.write_all(b"PUBLISH test test\n").await.unwrap();
-
-  let mut buffer: [u8; 7] = [0; 7];
-  client.read_exact(&mut buffer).await.unwrap();
-
-  assert_eq!(&buffer, b"OK (1)\n");
+  let message: Message = Message {
+    id: None,
+    timestamp: None,
+    command: Command::Publish {
+      topic: "test".into(),
+      message: "test".into(),
+    },
+  };
+  let response: String = get_response(&mut client, &message).await;
+  assert_eq!(&response, "OK (1)\n");
 }
 
 #[tokio::test]
 async fn server_subscribe_to_inexistant_topic() {
   let mut client: TcpStream = connect_to_server().await;
-
-  client.write_all(b"SUBSCRIBE test\n").await.unwrap();
-
-  let mut buffer: [u8; 16] = [0; 16];
-  client.read_exact(&mut buffer).await.unwrap();
-
-  assert_eq!(&buffer, b"TOPIC NOT FOUND\n");
+  let message: Message = Message {
+    id: None,
+    timestamp: None,
+    command: Command::Subscribe {
+      name: "test".into(),
+    },
+  };
+  let response: String = get_response(&mut client, &message).await;
+  assert_eq!(&response, "TOPIC NOT FOUND\n");
 }
 
 #[tokio::test]
 async fn server_subscribe_twice() {
   let mut client: TcpStream = connect_to_server().await;
-  client.write_all(b"TOPIC test\n").await.unwrap();
+  let message: Message = Message {
+    id: None,
+    timestamp: None,
+    command: Command::Topic {
+      name: "test".into(),
+    },
+  };
+  let _: String = get_response(&mut client, &message).await;
 
-  let mut buffer: [u8; 8] = [0; 8];
-  client.read_exact(&mut buffer).await.unwrap();
+  let message: Message = Message {
+    id: None,
+    timestamp: None,
+    command: Command::Subscribe {
+      name: "test".into(),
+    },
+  };
+  let response: String = get_response(&mut client, &message).await;
+  assert_eq!(&response, "SUBSCRIBED\n");
 
-  client.write_all(b"SUBSCRIBE test\n").await.unwrap();
-
-  let mut buffer: [u8; 11] = [0; 11];
-  client.read_exact(&mut buffer).await.unwrap();
-
-  assert_eq!(&buffer, b"SUBSCRIBED\n");
-
-  client.write_all(b"SUBSCRIBE test\n").await.unwrap();
-
-  let mut buffer: [u8; 19] = [0; 19];
-  client.read_exact(&mut buffer).await.unwrap();
-
-  assert_eq!(&buffer, b"ALREADY SUBSCRIBED\n");
+  let response: String = get_response(&mut client, &message).await;
+  assert_eq!(&response, "ALREADY SUBSCRIBED\n");
 }
 
-// #[tokio::test]
-// async fn server_respond_to_unknown_command() {
-//   let mut client: TcpStream = connect_to_server().await;
-//   client.write_all(b"ASDF\n").await.unwrap();
+#[tokio::test]
+async fn server_respond_to_unknown_command() {
+  let mut client: TcpStream = connect_to_server().await;
+  client.write_all(b"ASDF\n").await.unwrap();
+  let mut reader: BufReader<&mut TcpStream> = BufReader::new(&mut client);
+  let mut response: String = String::new();
+  reader.read_line(&mut response).await.unwrap();
 
-//   let mut buffer: [u8; 16] = [0; 16];
-//   client.read_exact(&mut buffer).await.unwrap();
-
-//   assert_eq!(&buffer, b"UNKNOWN: \"ASDF\"\n");
-// }
+  assert_eq!(&response, "There was an error when parsing the message\n");
+}
 
 #[tokio::test]
 async fn server_handles_incomplete_messages() {
   let mut client: TcpStream = connect_to_server().await;
-  client.write_all(b"PI").await.unwrap();
-  client.write_all(b"NG\n").await.unwrap();
+  let message: Message = Message {
+    id: None,
+    timestamp: None,
+    command: Command::Ping,
+  };
 
-  let mut buffer: [u8; 5] = [0; 5];
-  client.read_exact(&mut buffer).await.unwrap();
+  let serialized: String = serde_json::to_string(&message).unwrap();
+  let (first_part, second_part): (&str, &str) = serialized.split_at(2);
 
-  assert_eq!(&buffer, b"PONG\n");
+  client.write_all(first_part.as_bytes()).await.unwrap();
+  client
+    .write_all(format!("{second_part}\n").as_bytes())
+    .await
+    .unwrap();
+
+  let mut reader: BufReader<&mut TcpStream> = BufReader::new(&mut client);
+  let mut response: String = String::new();
+  reader.read_line(&mut response).await.unwrap();
+
+  assert_eq!(&response, "PONG\n");
 }
