@@ -13,9 +13,13 @@ impl Connection {
     match message.command {
       Command::Ping => self.handle_ping_message().await,
       Command::Topic { name } => self.handle_topic_message(broker, &name).await,
-      Command::Publish { topic, message } => {
+      Command::Publish {
+        topic,
+        message,
+        headers,
+      } => {
         self
-          .handle_publish_message(broker, &topic, message.into_bytes())
+          .handle_publish_message(broker, &topic, message, headers.unwrap_or_default())
           .await;
       },
       Command::Subscribe { topic } => self.handle_subscribe_message(broker, &topic).await,

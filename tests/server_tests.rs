@@ -44,8 +44,6 @@ async fn get_response(client: &mut TcpStream, message: &Message) -> String {
 async fn server_accepts_connections() {
   let mut client: TcpStream = connect_to_server().await;
   let message: Message = Message {
-    id: None,
-    timestamp: None,
     command: Command::Ping,
   };
   let response: String = get_response(&mut client, &message).await;
@@ -57,8 +55,6 @@ async fn server_accepts_connections() {
 async fn server_creates_topic() {
   let mut client: TcpStream = connect_to_server().await;
   let message: Message = Message {
-    id: None,
-    timestamp: None,
     command: Command::Topic {
       name: Topic::new("test".into()).unwrap(),
     },
@@ -72,8 +68,6 @@ async fn server_creates_topic() {
 async fn server_handles_duplicate_topic() {
   let mut client: TcpStream = connect_to_server().await;
   let message: Message = Message {
-    id: None,
-    timestamp: None,
     command: Command::Topic {
       name: Topic::new("test".into()).unwrap(),
     },
@@ -91,11 +85,10 @@ async fn server_handles_duplicate_topic() {
 async fn server_publish_to_inexistant_topic() {
   let mut client: TcpStream = connect_to_server().await;
   let message: Message = Message {
-    id: None,
-    timestamp: None,
     command: Command::Publish {
       topic: Topic::new("test".into()).unwrap(),
       message: Payload::new("test"),
+      headers: None,
     },
   };
   let response: String = get_response(&mut client, &message).await;
@@ -107,8 +100,6 @@ async fn server_publish_to_inexistant_topic() {
 async fn server_publish_to_no_subscribers() {
   let mut client: TcpStream = connect_to_server().await;
   let message: Message = Message {
-    id: None,
-    timestamp: None,
     command: Command::Topic {
       name: Topic::new("test".into()).unwrap(),
     },
@@ -116,25 +107,22 @@ async fn server_publish_to_no_subscribers() {
   let _: String = get_response(&mut client, &message).await;
 
   let message: Message = Message {
-    id: None,
-    timestamp: None,
     command: Command::Publish {
       topic: Topic::new("test".into()).unwrap(),
       message: Payload::new("test"),
+      headers: None,
     },
   };
 
   let response: String = get_response(&mut client, &message).await;
 
-  assert_eq!(&response, "OK (0)\n");
+  assert_eq!(&response, "OK (0) (id: 1)\n");
 }
 
 #[tokio::test]
 async fn server_publish_arbitrary_data() {
   let mut client: TcpStream = connect_to_server().await;
   let message: Message = Message {
-    id: None,
-    timestamp: None,
     command: Command::Topic {
       name: Topic::new("test".into()).unwrap(),
     },
@@ -142,25 +130,22 @@ async fn server_publish_arbitrary_data() {
   let _: String = get_response(&mut client, &message).await;
 
   let message: Message = Message {
-    id: None,
-    timestamp: None,
     command: Command::Publish {
       topic: Topic::new("test".into()).unwrap(),
       message: Payload::new(Bytes::from_static(&[0, 159, 255, 0, 42])),
+      headers: None,
     },
   };
 
   let response: String = get_response(&mut client, &message).await;
 
-  assert_eq!(&response, "OK (0)\n");
+  assert_eq!(&response, "OK (0) (id: 1)\n");
 }
 
 #[tokio::test]
 async fn server_publish_to_single_subscribers() {
   let mut client: TcpStream = connect_to_server().await;
   let message: Message = Message {
-    id: None,
-    timestamp: None,
     command: Command::Topic {
       name: Topic::new("test".into()).unwrap(),
     },
@@ -168,8 +153,6 @@ async fn server_publish_to_single_subscribers() {
   let _: String = get_response(&mut client, &message).await;
 
   let message: Message = Message {
-    id: None,
-    timestamp: None,
     command: Command::Subscribe {
       topic: Topic::new("test".into()).unwrap(),
     },
@@ -178,23 +161,20 @@ async fn server_publish_to_single_subscribers() {
   assert_eq!(&response, "SUBSCRIBED\n");
 
   let message: Message = Message {
-    id: None,
-    timestamp: None,
     command: Command::Publish {
       topic: Topic::new("test".into()).unwrap(),
       message: Payload::new("test"),
+      headers: None,
     },
   };
   let response: String = get_response(&mut client, &message).await;
-  assert_eq!(&response, "OK (1)\n");
+  assert_eq!(&response, "OK (1) (id: 1)\n");
 }
 
 #[tokio::test]
 async fn server_subscribe_to_inexistant_topic() {
   let mut client: TcpStream = connect_to_server().await;
   let message: Message = Message {
-    id: None,
-    timestamp: None,
     command: Command::Subscribe {
       topic: Topic::new("test".into()).unwrap(),
     },
@@ -207,8 +187,6 @@ async fn server_subscribe_to_inexistant_topic() {
 async fn server_subscribe_twice() {
   let mut client: TcpStream = connect_to_server().await;
   let message: Message = Message {
-    id: None,
-    timestamp: None,
     command: Command::Topic {
       name: Topic::new("test".into()).unwrap(),
     },
@@ -216,8 +194,6 @@ async fn server_subscribe_twice() {
   let _: String = get_response(&mut client, &message).await;
 
   let message: Message = Message {
-    id: None,
-    timestamp: None,
     command: Command::Subscribe {
       topic: Topic::new("test".into()).unwrap(),
     },
@@ -244,8 +220,6 @@ async fn server_respond_to_unknown_command() {
 async fn server_handles_incomplete_messages() {
   let mut client: TcpStream = connect_to_server().await;
   let message: Message = Message {
-    id: None,
-    timestamp: None,
     command: Command::Ping,
   };
 

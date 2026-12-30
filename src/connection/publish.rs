@@ -2,10 +2,10 @@ use {
   crate::{
     broker::{Broker, PublishResult},
     connection::Connection,
+    payload::Payload,
     topic::Topic,
   },
-  bytes::Bytes,
-  std::sync::Arc,
+  std::{collections::HashMap, sync::Arc},
   tokio::sync::Mutex,
 };
 
@@ -14,17 +14,18 @@ impl Connection {
     &self,
     broker: &Arc<Mutex<Broker>>,
     topic: &Topic,
-    message: Bytes,
+    payload: Payload,
+    headers: HashMap<String, String>,
   ) {
-    let publish_result: PublishResult = broker.lock().await.publish(topic.name(), message);
+    let publish_result: PublishResult = broker.lock().await.publish(topic.name(), payload, headers);
 
     let response: String = match publish_result {
-      PublishResult::Published(n) => {
-        tracing::info!(topic = %topic.name(), subscribers = n, "Message published");
+      PublishResult::Published { id, subscribers } => {
+        tracing::info!(topic = %topic.name(), subscribers = subscribers, "Message published");
 
-        format!("OK ({n})\n")
+        format!("OK ({subscribers}) (id: {id})\n")
       },
-      PublishResult::NoSubscribers => "OK (0)\n".into(),
+      PublishResult::NoSubscribers { id } => format!("OK (0) (id: {id})\n"),
       PublishResult::TopicNotFound => "TOPIC NOT FOUND\n".into(),
     };
 
