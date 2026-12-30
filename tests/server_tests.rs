@@ -1,7 +1,9 @@
 use {
+  bytes::Bytes,
   ddealer::{
     config::Config,
     message::{Command, Message},
+    payload::Payload,
     server::Server,
     topic::Topic,
   },
@@ -93,7 +95,7 @@ async fn server_publish_to_inexistant_topic() {
     timestamp: None,
     command: Command::Publish {
       topic: Topic::new("test".into()).unwrap(),
-      message: "test".into(),
+      message: Payload::new("test"),
     },
   };
   let response: String = get_response(&mut client, &message).await;
@@ -118,7 +120,33 @@ async fn server_publish_to_no_subscribers() {
     timestamp: None,
     command: Command::Publish {
       topic: Topic::new("test".into()).unwrap(),
-      message: "test".into(),
+      message: Payload::new("test"),
+    },
+  };
+
+  let response: String = get_response(&mut client, &message).await;
+
+  assert_eq!(&response, "OK (0)\n");
+}
+
+#[tokio::test]
+async fn server_publish_arbitrary_data() {
+  let mut client: TcpStream = connect_to_server().await;
+  let message: Message = Message {
+    id: None,
+    timestamp: None,
+    command: Command::Topic {
+      name: Topic::new("test".into()).unwrap(),
+    },
+  };
+  let _: String = get_response(&mut client, &message).await;
+
+  let message: Message = Message {
+    id: None,
+    timestamp: None,
+    command: Command::Publish {
+      topic: Topic::new("test".into()).unwrap(),
+      message: Payload::new(Bytes::from_static(&[0, 159, 255, 0, 42])),
     },
   };
 
@@ -154,7 +182,7 @@ async fn server_publish_to_single_subscribers() {
     timestamp: None,
     command: Command::Publish {
       topic: Topic::new("test".into()).unwrap(),
-      message: "test".into(),
+      message: Payload::new("test"),
     },
   };
   let response: String = get_response(&mut client, &message).await;

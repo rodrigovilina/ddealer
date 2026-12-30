@@ -1,5 +1,5 @@
 use {
-  crate::topic::Topic,
+  crate::{payload::Payload, topic::Topic},
   serde::{Deserialize, Serialize},
   std::ops::ControlFlow,
   time::OffsetDateTime,
@@ -18,7 +18,7 @@ pub enum Command {
   Ping,
   Topic { name: Topic },
   Subscribe { topic: Topic },
-  Publish { topic: Topic, message: String },
+  Publish { topic: Topic, message: Payload },
 }
 
 pub fn extract_messages(message_buffer: &mut Vec<u8>) -> Vec<Result<Message, serde_json::Error>> {

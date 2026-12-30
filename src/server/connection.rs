@@ -41,7 +41,7 @@ async fn read_message(broker: &Arc<Mutex<Broker>>, connection: &mut Connection) 
 
         for message in messages {
           match message {
-            Ok(message) => connection.respond_to_message(broker, &message).await,
+            Ok(message) => connection.respond_to_message(broker, message).await,
             Err(parse_error) => match connection.respond_to_parse_error(&parse_error).await {
               Ok(()) => {},
               Err(_) => return ControlFlow::Break(()),
