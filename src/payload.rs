@@ -1,4 +1,7 @@
-use bytes::Bytes;
+use {
+  base64::{Engine, engine::general_purpose::STANDARD},
+  bytes::Bytes,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Payload(Bytes);
@@ -10,6 +13,10 @@ impl Payload {
 
   pub fn into_bytes(self) -> Bytes {
     self.0
+  }
+
+  pub fn to_base64(&self) -> String {
+    STANDARD.encode(&self.0)
   }
 }
 

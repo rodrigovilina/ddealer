@@ -14,4 +14,11 @@ mod payload_tests {
 
     assert_eq!(payload.into_bytes(), Bytes::from("test"));
   }
+
+  #[test]
+  fn test_to_base64() {
+    let payload: Payload = Payload::new("test");
+
+    assert_eq!(payload.to_base64(), "dGVzdA==");
+  }
 }
