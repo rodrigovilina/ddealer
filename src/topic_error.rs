@@ -1,6 +1,6 @@
 use std::fmt::{Display, Formatter, Result};
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq)]
 pub enum TopicError {
   Empty,
   ContainsWhitespace,

@@ -1,4 +1,22 @@
-use serde::Serialize;
+use {crate::topic_error::TopicError, serde::Serialize};
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
 pub struct Topic(String);
+
+impl Topic {
+  pub fn new(value: String) -> Result<Self, TopicError> {
+    if value.is_empty() {
+      return Err(TopicError::Empty);
+    }
+
+    if value.chars().any(char::is_whitespace) {
+      return Err(TopicError::ContainsWhitespace);
+    }
+
+    Ok(Self(value))
+  }
+}
+
+#[cfg(test)]
+#[path = "./tests/topic_tests.rs"]
+mod topic_tests;

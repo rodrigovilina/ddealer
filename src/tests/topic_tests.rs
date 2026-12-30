@@ -1,0 +1,24 @@
+mod topic_tests {
+  use crate::topic::*;
+
+  #[test]
+  fn test_empty_topic() {
+    let error: TopicError = Topic::new("".into()).unwrap_err();
+
+    assert_eq!(error, TopicError::Empty)
+  }
+
+  #[test]
+  fn test_whitespace_topic() {
+    let error: TopicError = Topic::new("te st".into()).unwrap_err();
+
+    assert_eq!(error, TopicError::ContainsWhitespace)
+  }
+
+  #[test]
+  fn test_valid_topic() {
+    let topic: Topic = Topic::new("test".into()).unwrap();
+
+    assert_eq!(topic, Topic("test".into()))
+  }
+}
