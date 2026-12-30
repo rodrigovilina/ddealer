@@ -15,6 +15,10 @@ impl Topic {
 
     Ok(Self(value))
   }
+
+  pub const fn name(&self) -> &String {
+    &self.0
+  }
 }
 
 #[cfg(test)]

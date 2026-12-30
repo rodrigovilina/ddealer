@@ -21,4 +21,11 @@ mod topic_tests {
 
     assert_eq!(topic, Topic("test".into()))
   }
+
+  #[test]
+  fn test_name() {
+    let topic: Topic = Topic::new("test".into()).unwrap();
+
+    assert_eq!(topic.name(), "test")
+  }
 }
