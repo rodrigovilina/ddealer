@@ -17,12 +17,12 @@ serde_json = "1.0.158"
 
 [lints.clippy]
 cargo = "warn"
-complexity = "warn"
-nursery = "warn"
-pedantic = "warn"
-perf = "warn"
-style = "warn"
-suspicious = "warn"
-expect_used = "warn"
-panic = "warn"
-unwrap_used = "warn"
+complexity = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+perf = { level = "deny", priority = -1 }
+style = { level = "deny", priority = -1 }
+suspicious = { level = "deny", priority = -1 }
+expect_used = { level = "deny", priority = -1 }
+panic = { level = "deny", priority = -1 }
+unwrap_used = { level = "deny", priority = -1 }
