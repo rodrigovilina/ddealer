@@ -4,6 +4,7 @@ use {
     connection::Connection,
     topic::Topic,
   },
+  bytes::Bytes,
   std::sync::Arc,
   tokio::sync::Mutex,
 };
@@ -13,12 +14,9 @@ impl Connection {
     &self,
     broker: &Arc<Mutex<Broker>>,
     topic: &Topic,
-    message: &str,
+    message: Bytes,
   ) {
-    let publish_result: PublishResult = broker
-      .lock()
-      .await
-      .publish(topic.name(), message.to_owned());
+    let publish_result: PublishResult = broker.lock().await.publish(topic.name(), message);
 
     let response: String = match publish_result {
       PublishResult::Published(n) => {

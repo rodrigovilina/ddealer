@@ -4,6 +4,7 @@ use {
     connection::Connection,
     message::{Command, Message},
   },
+  bytes::Bytes,
   std::sync::Arc,
   tokio::sync::Mutex,
 };
@@ -14,7 +15,9 @@ impl Connection {
       Command::Ping => self.handle_ping_message().await,
       Command::Topic { name } => self.handle_topic_message(broker, name).await,
       Command::Publish { topic, message: m } => {
-        self.handle_publish_message(broker, topic, m).await;
+        self
+          .handle_publish_message(broker, topic, Bytes::from(m.clone()))
+          .await;
       },
       Command::Subscribe { topic } => self.handle_subscribe_message(broker, topic).await,
     }

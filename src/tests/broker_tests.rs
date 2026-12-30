@@ -15,7 +15,7 @@ mod broker_tests {
     let key: &String = &"test".into();
     let expected_keys: HashSet<&String> = HashSet::from([key]);
 
-    let topic: Option<&Sender<String>> = broker.create_topic("test");
+    let topic: Option<&Sender<Bytes>> = broker.create_topic("test");
 
     assert!(topic.is_some());
     assert_eq!(broker.topics.keys().collect::<HashSet<_>>(), expected_keys);
@@ -28,7 +28,7 @@ mod broker_tests {
     let expected_keys: HashSet<&String> = HashSet::from([key]);
 
     broker.create_topic("test");
-    let topic: Option<&Sender<String>> = broker.create_topic("test");
+    let topic: Option<&Sender<Bytes>> = broker.create_topic("test");
 
     assert!(topic.is_none());
     assert_eq!(broker.topics.keys().collect::<HashSet<_>>(), expected_keys);
@@ -58,7 +58,7 @@ mod broker_tests {
     let _ = tracing_subscriber::fmt::try_init();
     let mut broker: Broker = Broker::new();
     broker.create_topic("test");
-    let _receiver: Option<Receiver<String>> = broker.subscribe(&"test".into());
+    let _receiver: Option<Receiver<Bytes>> = broker.subscribe(&"test".into());
 
     let result: PublishResult = broker.publish("test", "test".into());
 

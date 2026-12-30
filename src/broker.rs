@@ -1,10 +1,11 @@
 use {
+  bytes::Bytes,
   std::collections::HashMap,
   tokio::sync::broadcast::{Receiver, Sender},
 };
 
 pub struct Broker {
-  pub topics: HashMap<String, Sender<String>>,
+  pub topics: HashMap<String, Sender<Bytes>>,
 }
 
 impl Broker {
@@ -14,32 +15,32 @@ impl Broker {
     }
   }
 
-  pub fn create_topic(&mut self, name: &str) -> Option<&Sender<String>> {
+  pub fn create_topic(&mut self, name: &str) -> Option<&Sender<Bytes>> {
     if self.topics.contains_key(name) {
       None
     } else {
-      let (sender, _) = tokio::sync::broadcast::channel::<String>(16);
+      let (sender, _) = tokio::sync::broadcast::channel::<Bytes>(16);
       self.topics.insert(name.to_owned(), sender);
       tracing::info!(topic = %name, "Topic Created");
       self.topics.get(name)
     }
   }
 
-  pub fn publish(&self, topic: &str, message: String) -> PublishResult {
-    let sender: Option<&Sender<String>> = self.topics.get(topic);
+  pub fn publish(&self, topic: &str, message: Bytes) -> PublishResult {
+    let sender: Option<&Sender<Bytes>> = self.topics.get(topic);
 
-    sender.map_or(PublishResult::TopicNotFound, |sender: &Sender<String>| {
+    sender.map_or(PublishResult::TopicNotFound, |sender: &Sender<Bytes>| {
       Self::publish_to_sender(sender, message)
     })
   }
 
-  pub fn subscribe(&self, topic: &String) -> Option<Receiver<String>> {
-    let sender: Option<&Sender<String>> = self.topics.get(topic);
+  pub fn subscribe(&self, topic: &String) -> Option<Receiver<Bytes>> {
+    let sender: Option<&Sender<Bytes>> = self.topics.get(topic);
 
     sender.map(tokio::sync::broadcast::Sender::subscribe)
   }
 
-  fn publish_to_sender(sender: &Sender<String>, message: String) -> PublishResult {
+  fn publish_to_sender(sender: &Sender<Bytes>, message: Bytes) -> PublishResult {
     sender
       .send(message)
       .map_or(PublishResult::NoSubscribers, PublishResult::Published)

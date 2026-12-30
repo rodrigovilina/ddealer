@@ -1,5 +1,6 @@
 use {
   crate::{broker::Broker, connection::Connection, topic::Topic},
+  bytes::Bytes,
   std::sync::Arc,
   tokio::{
     io::AsyncWriteExt,
@@ -25,7 +26,7 @@ impl Connection {
       return;
     }
 
-    let receiver: Option<Receiver<String>> = broker.lock().await.subscribe(topic.name());
+    let receiver: Option<Receiver<Bytes>> = broker.lock().await.subscribe(topic.name());
 
     match receiver {
       Some(receiver) => self.subscribe_to_topic(topic.name(), receiver).await,
@@ -35,7 +36,7 @@ impl Connection {
     }
   }
 
-  async fn subscribe_to_topic(&mut self, topic: &String, receiver: Receiver<String>) {
+  async fn subscribe_to_topic(&mut self, topic: &String, receiver: Receiver<Bytes>) {
     let topic: String = topic.to_owned();
     let writer: Arc<Mutex<OwnedWriteHalf>> = Arc::clone(&self.writer);
     let abort_handle: AbortHandle =
@@ -50,13 +51,14 @@ impl Connection {
 
 async fn read_subscription(
   topic: String,
-  mut receiver: Receiver<String>,
+  mut receiver: Receiver<Bytes>,
   writer: Arc<Mutex<OwnedWriteHalf>>,
 ) {
   loop {
     match receiver.recv().await {
       Ok(message) => {
         let mut writer: MutexGuard<'_, OwnedWriteHalf> = writer.lock().await;
+        let message: String = String::from_utf8(message.to_vec()).unwrap();
         let response: String = format!("{topic}: {message}\n");
 
         if let Err(e) = writer.write_all(response.as_bytes()).await {
