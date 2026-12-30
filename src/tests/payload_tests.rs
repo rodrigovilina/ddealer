@@ -1,5 +1,5 @@
 mod payload_tests {
-  use crate::payload::*;
+  use {crate::payload::*, base64::DecodeError};
 
   #[test]
   fn test_new() {
@@ -13,6 +13,20 @@ mod payload_tests {
     let payload: Payload = Payload::new("test");
 
     assert_eq!(payload.into_bytes(), Bytes::from("test"));
+  }
+
+  #[test]
+  fn test_from_base64() {
+    let payload: Payload = Payload::from_base64("dGVzdA==").unwrap();
+
+    assert_eq!(payload, Payload::new("test"));
+  }
+
+  #[test]
+  fn test_from_base64_error() {
+    let result: Result<Payload, DecodeError> = Payload::from_base64("&");
+
+    assert!(matches!(result, Err(DecodeError::InvalidByte { .. })));
   }
 
   #[test]

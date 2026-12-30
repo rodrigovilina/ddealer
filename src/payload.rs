@@ -15,6 +15,13 @@ impl Payload {
     self.0
   }
 
+  pub fn from_base64(encoded: &str) -> Result<Self, base64::DecodeError> {
+    let payload: Vec<u8> = STANDARD.decode(encoded)?;
+    let payload: Bytes = Bytes::from(payload);
+
+    Ok(Self(payload))
+  }
+
   pub fn to_base64(&self) -> String {
     STANDARD.encode(&self.0)
   }
