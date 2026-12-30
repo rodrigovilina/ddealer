@@ -21,6 +21,14 @@ impl Topic {
   }
 }
 
+impl TryFrom<String> for Topic {
+  type Error = TopicError;
+
+  fn try_from(value: String) -> Result<Self, Self::Error> {
+    Self::new(value)
+  }
+}
+
 #[cfg(test)]
 #[path = "./tests/topic_tests.rs"]
 mod topic_tests;

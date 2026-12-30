@@ -28,4 +28,11 @@ mod topic_tests {
 
     assert_eq!(topic.name(), "test")
   }
+
+  #[test]
+  fn test_try_from_string() {
+    let topic: Topic = Topic::try_from("test".to_string()).unwrap();
+
+    assert_eq!(topic, Topic("test".into()))
+  }
 }
