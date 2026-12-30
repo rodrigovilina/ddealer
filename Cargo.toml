@@ -9,6 +9,7 @@ keywords = ["events"]
 categories = ["asynchronous"]
 
 [dependencies]
+bytes = "1.12.2"
 
 [lints.clippy]
 cargo = "warn"
