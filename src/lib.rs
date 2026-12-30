@@ -5,3 +5,4 @@ pub mod config;
 mod connection;
 pub mod message;
 pub mod server;
+pub mod topic;

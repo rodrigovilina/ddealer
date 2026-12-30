@@ -1,4 +1,5 @@
 use {
+  crate::topic::Topic,
   serde::{Deserialize, Serialize},
   std::ops::ControlFlow,
   time::OffsetDateTime,
@@ -15,9 +16,9 @@ pub struct Message {
 #[serde(tag = "type", rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum Command {
   Ping,
-  Topic { name: String },
-  Subscribe { name: String },
-  Publish { topic: String, message: String },
+  Topic { name: Topic },
+  Subscribe { topic: Topic },
+  Publish { topic: Topic, message: String },
 }
 
 pub fn extract_messages(message_buffer: &mut Vec<u8>) -> Vec<Result<Message, serde_json::Error>> {

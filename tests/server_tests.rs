@@ -3,6 +3,7 @@ use {
     config::Config,
     message::{Command, Message},
     server::Server,
+    topic::Topic,
   },
   std::net::{IpAddr, SocketAddr},
   tokio::{
@@ -57,7 +58,7 @@ async fn server_creates_topic() {
     id: None,
     timestamp: None,
     command: Command::Topic {
-      name: "test".into(),
+      name: Topic::new("test".into()).unwrap(),
     },
   };
   let response: String = get_response(&mut client, &message).await;
@@ -72,7 +73,7 @@ async fn server_handles_duplicate_topic() {
     id: None,
     timestamp: None,
     command: Command::Topic {
-      name: "test".into(),
+      name: Topic::new("test".into()).unwrap(),
     },
   };
   let response: String = get_response(&mut client, &message).await;
@@ -91,7 +92,7 @@ async fn server_publish_to_inexistant_topic() {
     id: None,
     timestamp: None,
     command: Command::Publish {
-      topic: "test".into(),
+      topic: Topic::new("test".into()).unwrap(),
       message: "test".into(),
     },
   };
@@ -107,7 +108,7 @@ async fn server_publish_to_no_subscribers() {
     id: None,
     timestamp: None,
     command: Command::Topic {
-      name: "test".into(),
+      name: Topic::new("test".into()).unwrap(),
     },
   };
   let _: String = get_response(&mut client, &message).await;
@@ -116,7 +117,7 @@ async fn server_publish_to_no_subscribers() {
     id: None,
     timestamp: None,
     command: Command::Publish {
-      topic: "test".into(),
+      topic: Topic::new("test".into()).unwrap(),
       message: "test".into(),
     },
   };
@@ -133,7 +134,7 @@ async fn server_publish_to_single_subscribers() {
     id: None,
     timestamp: None,
     command: Command::Topic {
-      name: "test".into(),
+      name: Topic::new("test".into()).unwrap(),
     },
   };
   let _: String = get_response(&mut client, &message).await;
@@ -142,7 +143,7 @@ async fn server_publish_to_single_subscribers() {
     id: None,
     timestamp: None,
     command: Command::Subscribe {
-      name: "test".into(),
+      topic: Topic::new("test".into()).unwrap(),
     },
   };
   let response: String = get_response(&mut client, &message).await;
@@ -152,7 +153,7 @@ async fn server_publish_to_single_subscribers() {
     id: None,
     timestamp: None,
     command: Command::Publish {
-      topic: "test".into(),
+      topic: Topic::new("test".into()).unwrap(),
       message: "test".into(),
     },
   };
@@ -167,7 +168,7 @@ async fn server_subscribe_to_inexistant_topic() {
     id: None,
     timestamp: None,
     command: Command::Subscribe {
-      name: "test".into(),
+      topic: Topic::new("test".into()).unwrap(),
     },
   };
   let response: String = get_response(&mut client, &message).await;
@@ -181,7 +182,7 @@ async fn server_subscribe_twice() {
     id: None,
     timestamp: None,
     command: Command::Topic {
-      name: "test".into(),
+      name: Topic::new("test".into()).unwrap(),
     },
   };
   let _: String = get_response(&mut client, &message).await;
@@ -190,7 +191,7 @@ async fn server_subscribe_twice() {
     id: None,
     timestamp: None,
     command: Command::Subscribe {
-      name: "test".into(),
+      topic: Topic::new("test".into()).unwrap(),
     },
   };
   let response: String = get_response(&mut client, &message).await;

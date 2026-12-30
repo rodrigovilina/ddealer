@@ -16,7 +16,7 @@ impl Connection {
       Command::Publish { topic, message: m } => {
         self.handle_publish_message(broker, topic, m).await;
       },
-      Command::Subscribe { name } => self.handle_subscribe_message(broker, name).await,
+      Command::Subscribe { topic } => self.handle_subscribe_message(broker, topic).await,
     }
   }
 

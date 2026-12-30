@@ -1,5 +1,5 @@
 use {
-  crate::{broker::Broker, connection::Connection},
+  crate::{broker::Broker, connection::Connection, topic::Topic},
   std::sync::Arc,
   tokio::{
     io::AsyncWriteExt,
@@ -16,19 +16,19 @@ impl Connection {
   pub(super) async fn handle_subscribe_message(
     &mut self,
     broker: &Arc<Mutex<Broker>>,
-    topic: &String,
+    topic: &Topic,
   ) {
-    if self.subscriptions.contains_key(topic) {
+    if self.subscriptions.contains_key(topic.name()) {
       self
         .write_to_client("ALREADY SUBSCRIBED\n".to_owned())
         .await;
       return;
     }
 
-    let receiver: Option<Receiver<String>> = broker.lock().await.subscribe(topic);
+    let receiver: Option<Receiver<String>> = broker.lock().await.subscribe(topic.name());
 
     match receiver {
-      Some(receiver) => self.subscribe_to_topic(topic, receiver).await,
+      Some(receiver) => self.subscribe_to_topic(topic.name(), receiver).await,
       None => {
         self.write_to_client("TOPIC NOT FOUND\n".to_owned()).await;
       },
