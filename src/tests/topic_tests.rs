@@ -1,5 +1,5 @@
 mod topic_tests {
-  use crate::topic::*;
+  use {crate::topic::*, serde_json::Error};
 
   #[test]
   fn test_empty_topic() {
@@ -34,5 +34,26 @@ mod topic_tests {
     let topic: Topic = Topic::try_from("test".to_string()).unwrap();
 
     assert_eq!(topic, Topic("test".into()))
+  }
+
+  #[test]
+  fn test_deserialize() {
+    let topic: Topic = serde_json::from_str(r#""events""#).unwrap();
+
+    assert_eq!(topic.name(), "events");
+  }
+
+  #[test]
+  fn test_deserialize_invalid_topic() {
+    let result: Result<Topic, Error> = serde_json::from_str(r#""""#);
+
+    assert!(result.is_err());
+  }
+
+  #[test]
+  fn test_deserialize_non_string() {
+    let result: Result<Topic, Error> = serde_json::from_str("123");
+
+    assert!(result.is_err());
   }
 }

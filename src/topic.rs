@@ -1,4 +1,7 @@
-use {crate::topic_error::TopicError, serde::Serialize};
+use {
+  crate::topic_error::TopicError,
+  serde::{Deserialize, Deserializer, Serialize},
+};
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
 pub struct Topic(String);
@@ -26,6 +29,17 @@ impl TryFrom<String> for Topic {
 
   fn try_from(value: String) -> Result<Self, Self::Error> {
     Self::new(value)
+  }
+}
+
+impl<'de> Deserialize<'de> for Topic {
+  fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+  where
+    D: Deserializer<'de>,
+  {
+    let value: String = String::deserialize(deserializer)?;
+
+    Self::try_from(value).map_err(serde::de::Error::custom)
   }
 }
 
