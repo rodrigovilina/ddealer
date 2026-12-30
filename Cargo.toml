@@ -11,6 +11,8 @@ categories = ["asynchronous"]
 [dependencies]
 base64 = "0.23.1"
 bytes = "1.12.2"
+serde = { version = "1.0.230", features = ["derive"] }
+
 
 [lints.clippy]
 cargo = "warn"
