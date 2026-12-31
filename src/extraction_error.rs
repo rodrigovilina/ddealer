@@ -12,6 +12,12 @@ impl From<FromUtf8Error> for ExtractionError {
   }
 }
 
+impl From<serde_json::Error> for ExtractionError {
+  fn from(error: serde_json::Error) -> Self {
+    Self::InvalidJson(error)
+  }
+}
+
 #[cfg(test)]
 #[path = "./tests/extraction_error_tests.rs"]
 mod extraction_error_tests;
