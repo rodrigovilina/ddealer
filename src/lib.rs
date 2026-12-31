@@ -1,6 +1,7 @@
 #![allow(unused)]
 
 mod command;
+mod config_error;
 mod payload;
 mod publish_result;
 mod published_message;
