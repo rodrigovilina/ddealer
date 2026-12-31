@@ -1,7 +1,11 @@
 use {
-  crate::{published_message::PublishedMessage, topic::Topic},
+  crate::{
+    payload::Payload, publish_result::PublishResult, published_message::PublishedMessage,
+    topic::Topic,
+  },
   std::collections::HashMap,
-  tokio::sync::broadcast::{Receiver, Sender, channel},
+  time::OffsetDateTime,
+  tokio::sync::broadcast::{Receiver, Sender, channel, error::SendError},
 };
 
 const CAPACITY: usize = 16;
@@ -41,6 +45,32 @@ impl Broker {
     let sender: Option<&Sender<PublishedMessage>> = self.topics.get(topic);
 
     sender.map(tokio::sync::broadcast::Sender::subscribe)
+  }
+
+  pub fn publish(
+    &mut self,
+    topic: &Topic,
+    payload: Payload,
+    headers: HashMap<String, String>,
+  ) -> PublishResult {
+    if !self.topics.contains_key(topic) {
+      return PublishResult::TopicNotFound;
+    }
+
+    let id: u64 = self.next_message_id();
+    let timestamp: OffsetDateTime = OffsetDateTime::now_utc();
+    let message: PublishedMessage = PublishedMessage {
+      id,
+      timestamp,
+      payload,
+      headers,
+    };
+    let sender: &Sender<PublishedMessage> = &self.topics[topic];
+    let publish_result: Result<usize, SendError<PublishedMessage>> = sender.send(message);
+
+    publish_result.map_or(PublishResult::NoSubscribers { id }, |subscribers| {
+      PublishResult::Published { id, subscribers }
+    })
   }
 }
 
