@@ -35,4 +35,12 @@ mod payload_tests {
 
     assert_eq!(payload.to_base64(), "dGVzdA==");
   }
+
+  #[test]
+  fn test_serialize() {
+    let payload: Payload = Payload::new("test");
+    let result: String = serde_json::to_string(&payload).unwrap();
+
+    assert_eq!(result, r#""dGVzdA==""#);
+  }
 }

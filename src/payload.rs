@@ -1,6 +1,7 @@
 use {
   base64::{Engine, engine::general_purpose::STANDARD},
   bytes::Bytes,
+  serde::Serialize,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -24,6 +25,15 @@ impl Payload {
 
   pub fn to_base64(&self) -> String {
     STANDARD.encode(&self.0)
+  }
+}
+
+impl Serialize for Payload {
+  fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+  where
+    S: serde::Serializer,
+  {
+    serializer.serialize_str(&self.to_base64())
   }
 }
 
