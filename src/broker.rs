@@ -16,6 +16,12 @@ impl Broker {
       topics: HashMap::new(),
     }
   }
+
+  pub const fn next_message_id(&mut self) -> u64 {
+    let id: u64 = self.next_message_id;
+    self.next_message_id += 1;
+    id
+  }
 }
 
 #[cfg(test)]
