@@ -1,7 +1,7 @@
 use {
   base64::{Engine, engine::general_purpose::STANDARD},
   bytes::Bytes,
-  serde::Serialize,
+  serde::{Deserialize, Serialize},
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -34,6 +34,17 @@ impl Serialize for Payload {
     S: serde::Serializer,
   {
     serializer.serialize_str(&self.to_base64())
+  }
+}
+
+impl<'de> Deserialize<'de> for Payload {
+  fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+  where
+    D: serde::Deserializer<'de>,
+  {
+    let encoded: String = String::deserialize(deserializer)?;
+
+    Self::from_base64(&encoded).map_err(serde::de::Error::custom)
   }
 }
 

@@ -1,5 +1,5 @@
 mod payload_tests {
-  use {crate::payload::*, base64::DecodeError};
+  use {crate::payload::*, base64::DecodeError, serde_json::Error};
 
   #[test]
   fn test_new() {
@@ -42,5 +42,26 @@ mod payload_tests {
     let result: String = serde_json::to_string(&payload).unwrap();
 
     assert_eq!(result, r#""dGVzdA==""#);
+  }
+
+  #[test]
+  fn test_deserialize() {
+    let payload: Payload = serde_json::from_str("\"SGVsbG8=\"").unwrap();
+
+    assert_eq!(payload, Payload::new(Bytes::from("Hello")));
+  }
+
+  #[test]
+  fn test_deserialize_non_string() {
+    let result: Result<Payload, Error> = serde_json::from_str("123");
+
+    assert!(result.is_err());
+  }
+
+  #[test]
+  fn test_deserialize_invalid_base64() {
+    let result: Result<Payload, Error> = serde_json::from_str(r#""&""#);
+
+    assert!(result.is_err());
   }
 }
