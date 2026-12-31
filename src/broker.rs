@@ -1,12 +1,15 @@
 use {
-  crate::published_message::PublishedMessage, std::collections::HashMap,
-  tokio::sync::broadcast::Sender,
+  crate::{published_message::PublishedMessage, topic::Topic},
+  std::collections::HashMap,
+  tokio::sync::broadcast::{Receiver, Sender, channel},
 };
+
+const CAPACITY: usize = 16;
 
 #[derive(Debug)]
 pub struct Broker {
   next_message_id: u64,
-  pub topics: HashMap<String, Sender<PublishedMessage>>,
+  pub topics: HashMap<Topic, Sender<PublishedMessage>>,
 }
 
 impl Broker {
@@ -21,6 +24,17 @@ impl Broker {
     let id: u64 = self.next_message_id;
     self.next_message_id += 1;
     id
+  }
+
+  pub fn create_topic(&mut self, topic: &Topic) -> Option<&Sender<PublishedMessage>> {
+    if self.topics.contains_key(topic) {
+      None
+    } else {
+      let (sender, _): (Sender<PublishedMessage>, Receiver<PublishedMessage>) =
+        channel::<PublishedMessage>(CAPACITY);
+      self.topics.insert(topic.clone(), sender);
+      self.topics.get(topic)
+    }
   }
 }
 

@@ -16,4 +16,27 @@ mod broker_tests {
     assert_eq!(broker.next_message_id(), 1);
     assert_eq!(broker.next_message_id, 2);
   }
+
+  #[test]
+  fn test_create_topic() {
+    let mut broker: Broker = Broker::new();
+    let topic: Topic = Topic::new("test".into()).unwrap();
+
+    let result: Option<&Sender<PublishedMessage>> = broker.create_topic(&topic);
+
+    assert!(result.is_some());
+    assert!(broker.topics.contains_key(&topic));
+  }
+
+  #[test]
+  fn test_create_duplicate_topic() {
+    let mut broker: Broker = Broker::new();
+    let topic: Topic = Topic::new("test".into()).unwrap();
+
+    broker.create_topic(&topic);
+    let result: Option<&Sender<PublishedMessage>> = broker.create_topic(&topic);
+
+    assert!(result.is_none());
+    assert!(broker.topics.contains_key(&topic));
+  }
 }
