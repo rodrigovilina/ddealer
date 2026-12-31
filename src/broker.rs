@@ -36,6 +36,12 @@ impl Broker {
       self.topics.get(topic)
     }
   }
+
+  pub fn subscribe(&self, topic: &Topic) -> Option<Receiver<PublishedMessage>> {
+    let sender: Option<&Sender<PublishedMessage>> = self.topics.get(topic);
+
+    sender.map(tokio::sync::broadcast::Sender::subscribe)
+  }
 }
 
 #[cfg(test)]

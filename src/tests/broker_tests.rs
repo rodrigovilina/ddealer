@@ -39,4 +39,25 @@ mod broker_tests {
     assert!(result.is_none());
     assert!(broker.topics.contains_key(&topic));
   }
+
+  #[test]
+  fn test_subscribe() {
+    let mut broker: Broker = Broker::new();
+    let topic: Topic = Topic::new("test".into()).unwrap();
+
+    broker.create_topic(&topic);
+    let result: Option<Receiver<PublishedMessage>> = broker.subscribe(&topic);
+
+    assert!(result.is_some());
+  }
+
+  #[test]
+  fn test_subscribe_topic_not_found() {
+    let mut broker: Broker = Broker::new();
+    let topic: Topic = Topic::new("test".into()).unwrap();
+
+    let result: Option<Receiver<PublishedMessage>> = broker.subscribe(&topic);
+
+    assert!(result.is_none());
+  }
 }
