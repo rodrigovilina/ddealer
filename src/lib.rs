@@ -1,5 +1,6 @@
 #![allow(unused)]
 
+mod broker;
 mod command;
 mod config;
 mod config_error;
