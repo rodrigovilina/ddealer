@@ -1,4 +1,8 @@
-use std::string::FromUtf8Error;
+use std::{
+  error::Error,
+  fmt::{Display, Formatter},
+  string::FromUtf8Error,
+};
 
 #[derive(Debug)]
 pub enum ExtractionError {
@@ -17,6 +21,17 @@ impl From<serde_json::Error> for ExtractionError {
     Self::InvalidJson(error)
   }
 }
+
+impl Display for ExtractionError {
+  fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+    match self {
+      Self::InvalidUtf8(error) => write!(f, "Invalid UTF-8: {error}"),
+      Self::InvalidJson(error) => write!(f, "Invalid JSON: {error}"),
+    }
+  }
+}
+
+impl Error for ExtractionError {}
 
 #[cfg(test)]
 #[path = "./tests/extraction_error_tests.rs"]
