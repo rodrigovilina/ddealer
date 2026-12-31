@@ -10,5 +10,6 @@ mod payload;
 mod publish_result;
 mod published_message;
 mod response;
+mod response_serializer;
 mod topic;
 mod topic_error;
