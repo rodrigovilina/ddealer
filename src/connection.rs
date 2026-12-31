@@ -1,7 +1,10 @@
 use {
   std::{collections::HashMap, net::SocketAddr, sync::Arc},
   tokio::{
-    net::tcp::{OwnedReadHalf, OwnedWriteHalf},
+    net::{
+      TcpStream,
+      tcp::{OwnedReadHalf, OwnedWriteHalf},
+    },
     sync::Mutex,
     task::{AbortHandle, JoinSet},
   },
@@ -20,3 +23,26 @@ pub struct Connection {
   pub subscriptions: HashMap<String, AbortHandle>,
   pub subscription_tasks: JoinSet<()>,
 }
+
+impl Connection {
+  pub fn new(socket: TcpStream, addr: SocketAddr) -> Self {
+    let (reader, writer): (OwnedReadHalf, OwnedWriteHalf) = socket.into_split();
+    let buffer: [u8; 1024] = [0u8; BUFFER_SIZE];
+    let message_buffer: Vec<u8> = Vec::new();
+    let subscription_tasks: JoinSet<()> = JoinSet::new();
+
+    Self {
+      reader,
+      writer: Arc::new(Mutex::new(writer)),
+      addr,
+      buffer,
+      message_buffer,
+      subscriptions: HashMap::new(),
+      subscription_tasks,
+    }
+  }
+}
+
+#[cfg(test)]
+#[path = "./tests/connection_tests.rs"]
+mod connection_tests;
