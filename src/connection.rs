@@ -1,6 +1,7 @@
 use {
-  std::{collections::HashMap, net::SocketAddr, sync::Arc},
+  std::{collections::HashMap, io::Error, net::SocketAddr, sync::Arc},
   tokio::{
+    io::AsyncWriteExt,
     net::{
       TcpStream,
       tcp::{OwnedReadHalf, OwnedWriteHalf},
@@ -40,6 +41,15 @@ impl Connection {
       subscriptions: HashMap::new(),
       subscription_tasks,
     }
+  }
+
+  pub async fn try_write_to_client(&self, response: String) -> Result<(), Error> {
+    self
+      .writer
+      .lock()
+      .await
+      .write_all(response.as_bytes())
+      .await
   }
 }
 

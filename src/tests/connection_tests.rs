@@ -1,5 +1,11 @@
 mod connection_tests {
-  use {crate::connection::*, tokio::net::TcpListener};
+  use {
+    crate::connection::*,
+    tokio::{
+      io::{AsyncBufReadExt, AsyncReadExt, BufReader},
+      net::TcpListener,
+    },
+  };
 
   #[tokio::test]
   async fn test_new() {
@@ -16,5 +22,24 @@ mod connection_tests {
     assert!(connection.message_buffer.is_empty());
     assert!(connection.subscriptions.is_empty());
     assert!(connection.subscription_tasks.is_empty());
+  }
+
+  #[tokio::test]
+  async fn test_try_write_to_client() {
+    let listener: TcpListener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let client: TcpStream = TcpStream::connect(listener.local_addr().unwrap())
+      .await
+      .unwrap();
+    let (socket, addr): (TcpStream, SocketAddr) = listener.accept().await.unwrap();
+    let connection: Connection = Connection::new(socket, addr);
+    let result: Result<(), Error> = connection.try_write_to_client("test\n".into()).await;
+
+    let mut reader: BufReader<TcpStream> = BufReader::new(client);
+    let mut response: String = String::new();
+
+    reader.read_line(&mut response).await.unwrap();
+
+    assert_eq!(response, "test\n");
+    assert!(result.is_ok())
   }
 }
