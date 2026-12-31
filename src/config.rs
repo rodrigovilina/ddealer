@@ -1,4 +1,4 @@
-use std::net::IpAddr;
+use std::net::{IpAddr, SocketAddr};
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Config {
@@ -9,6 +9,10 @@ pub struct Config {
 impl Config {
   pub const fn from(ip: IpAddr, port: u16) -> Self {
     Self { ip, port }
+  }
+
+  pub const fn socket_addr(&self) -> SocketAddr {
+    SocketAddr::new(self.ip, self.port)
   }
 }
 
