@@ -1,13 +1,15 @@
 mod connection_tests {
   use {
     crate::{
-      connection::*, json_serializer::JsonSerializer, response::Response,
+      connection::*, json_serializer::JsonSerializer, payload::Payload, response::Response,
       response_serializer::ResponseSerializer,
     },
     std::io::Error,
+    time::OffsetDateTime,
     tokio::{
       io::{AsyncBufReadExt, BufReader},
       net::TcpListener,
+      task::{JoinError, JoinHandle},
     },
   };
 
@@ -206,6 +208,66 @@ mod connection_tests {
     assert_eq!(
       response,
       "{\"response\":\"TOPIC_NOT_FOUND\",\"topic\":\"test\"}\n"
+    );
+    assert!(result.is_ok());
+  }
+
+  #[tokio::test]
+  async fn test_handle_subscription_to_existing_topic() {
+    let (client, mut connection): (TcpStream, Connection) = create_client_and_connection().await;
+    let broker: Arc<Mutex<Broker>> = Arc::new(Mutex::new(Broker::new()));
+    let topic: Topic = Topic::new("test".into()).unwrap();
+    broker.lock().await.create_topic(&topic);
+
+    let result: Result<(), Error> = connection.handle_subscribe(&broker, &topic).await;
+    let mut reader: BufReader<TcpStream> = BufReader::new(client);
+    let mut response: String = String::new();
+    reader.read_line(&mut response).await.unwrap();
+
+    assert_eq!(
+      response,
+      "{\"response\":\"SUBSCRIBED\",\"topic\":\"test\"}\n"
+    );
+    assert!(result.is_ok());
+  }
+
+  #[tokio::test]
+  async fn test_handle_subscription_to_inexisting_topic() {
+    let (client, mut connection): (TcpStream, Connection) = create_client_and_connection().await;
+    let broker: Arc<Mutex<Broker>> = Arc::new(Mutex::new(Broker::new()));
+    let topic: Topic = Topic::new("test".into()).unwrap();
+
+    let result: Result<(), Error> = connection.handle_subscribe(&broker, &topic).await;
+    let mut reader: BufReader<TcpStream> = BufReader::new(client);
+    let mut response: String = String::new();
+    reader.read_line(&mut response).await.unwrap();
+
+    assert_eq!(
+      response,
+      "{\"response\":\"TOPIC_NOT_FOUND\",\"topic\":\"test\"}\n"
+    );
+    assert!(result.is_ok());
+  }
+
+  #[tokio::test]
+  async fn test_handle_subscription_to_already_subscribed_topic() {
+    let (client, mut connection): (TcpStream, Connection) = create_client_and_connection().await;
+    let broker: Arc<Mutex<Broker>> = Arc::new(Mutex::new(Broker::new()));
+    let topic: Topic = Topic::new("test".into()).unwrap();
+    broker.lock().await.create_topic(&topic);
+
+    connection.handle_subscribe(&broker, &topic).await;
+    let mut reader: BufReader<TcpStream> = BufReader::new(client);
+    let mut response: String = String::new();
+    reader.read_line(&mut response).await.unwrap();
+
+    let result: Result<(), Error> = connection.handle_subscribe(&broker, &topic).await;
+    let mut response: String = String::new();
+    reader.read_line(&mut response).await.unwrap();
+
+    assert_eq!(
+      response,
+      "{\"response\":\"ALREADY_SUBSCRIBED\",\"topic\":\"test\"}\n"
     );
     assert!(result.is_ok());
   }

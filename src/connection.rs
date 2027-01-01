@@ -1,7 +1,8 @@
 use {
   crate::{
-    broker::Broker, json_serializer::JsonSerializer, response::Response,
-    response_serializer::ResponseSerializer, topic::Topic,
+    broker::Broker, json_serializer::JsonSerializer, published_message::PublishedMessage,
+    response::Response, response_serializer::ResponseSerializer, subscription::Subscription,
+    topic::Topic,
   },
   std::{collections::HashMap, io::Error, net::SocketAddr, sync::Arc},
   tokio::{
@@ -10,7 +11,10 @@ use {
       TcpStream,
       tcp::{OwnedReadHalf, OwnedWriteHalf},
     },
-    sync::Mutex,
+    sync::{
+      Mutex, MutexGuard,
+      broadcast::{self, Receiver, Sender, error::RecvError},
+    },
     task::{AbortHandle, JoinSet},
   },
 };
@@ -25,7 +29,7 @@ pub struct Connection {
   pub buffer: [u8; BUFFER_SIZE],
   pub message_buffer: Vec<u8>,
 
-  pub subscriptions: HashMap<String, AbortHandle>,
+  pub subscriptions: HashMap<Topic, AbortHandle>,
   pub subscription_tasks: JoinSet<()>,
 }
 
@@ -104,6 +108,46 @@ impl Connection {
       Response::TopicNotFound {
         topic: topic.clone(),
       }
+    };
+    self.write_response(&response, &JsonSerializer).await
+  }
+
+  async fn handle_subscribe(
+    &mut self,
+    broker: &Arc<Mutex<Broker>>,
+    topic: &Topic,
+  ) -> Result<(), Error> {
+    if self.subscriptions.contains_key(topic) {
+      let response: Response = Response::AlreadySubscribed {
+        topic: topic.clone(),
+      };
+      return self.write_response(&response, &JsonSerializer).await;
+    }
+
+    let receiver: Option<Receiver<PublishedMessage>> = broker.lock().await.subscribe(topic);
+
+    if let Some(receiver) = receiver {
+      self.subscribe_to_topic(topic, receiver).await
+    } else {
+      let response: Response = Response::TopicNotFound {
+        topic: topic.clone(),
+      };
+      self.write_response(&response, &JsonSerializer).await
+    }
+  }
+
+  async fn subscribe_to_topic(
+    &mut self,
+    topic: &Topic,
+    receiver: Receiver<PublishedMessage>,
+  ) -> Result<(), Error> {
+    let writer: Arc<Mutex<OwnedWriteHalf>> = Arc::clone(&self.writer);
+    let mut subscription: Subscription = Subscription::new(topic.clone(), receiver, writer);
+    let abort_handle: AbortHandle = self.subscription_tasks.spawn(subscription.run());
+    self.subscriptions.insert(topic.clone(), abort_handle);
+    // tracing::info!(topic = %topic, "Subscription Created");
+    let response: Response = Response::Subscribed {
+      topic: topic.clone(),
     };
     self.write_response(&response, &JsonSerializer).await
   }
