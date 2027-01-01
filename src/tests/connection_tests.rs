@@ -98,4 +98,23 @@ mod connection_tests {
 
     assert!(result.is_ok());
   }
+
+  #[tokio::test]
+  async fn test_handle_ping() {
+    let listener: TcpListener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let client: TcpStream = TcpStream::connect(listener.local_addr().unwrap())
+      .await
+      .unwrap();
+    let (socket, addr): (TcpStream, SocketAddr) = listener.accept().await.unwrap();
+    let connection: Connection = Connection::new(socket, addr);
+    let result: Result<(), Error> = connection.handle_ping().await;
+
+    let mut reader: BufReader<TcpStream> = BufReader::new(client);
+    let mut response: String = String::new();
+
+    reader.read_line(&mut response).await.unwrap();
+
+    assert_eq!(response, "\"PONG\"\n");
+    assert!(result.is_ok())
+  }
 }

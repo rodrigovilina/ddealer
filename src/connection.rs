@@ -63,6 +63,10 @@ impl Connection {
     let response: String = serializer.serialize(response)?;
     self.try_write_to_client(response + "\n").await
   }
+
+  async fn handle_ping(&self) -> Result<(), Error> {
+    self.write_response(&Response::Pong, &JsonSerializer).await
+  }
 }
 
 #[cfg(test)]
