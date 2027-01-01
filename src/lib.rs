@@ -6,6 +6,7 @@ mod config;
 mod config_error;
 mod connection;
 mod extraction_error;
+mod json_serializer;
 mod payload;
 mod publish_result;
 mod published_message;

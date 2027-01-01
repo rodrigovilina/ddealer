@@ -1,11 +1,35 @@
 mod connection_tests {
   use {
-    crate::connection::*,
+    crate::{
+      connection::*, json_serializer::JsonSerializer, response::Response,
+      response_serializer::ResponseSerializer,
+    },
+    std::io::Error,
     tokio::{
-      io::{AsyncBufReadExt, AsyncReadExt, BufReader},
+      io::{AsyncBufReadExt, BufReader},
       net::TcpListener,
     },
   };
+
+  pub struct FailingSerializer {
+    should_fail: bool,
+  }
+
+  impl FailingSerializer {
+    pub fn new(should_fail: bool) -> Self {
+      Self { should_fail }
+    }
+  }
+
+  impl ResponseSerializer for FailingSerializer {
+    fn serialize(&self, response: &Response) -> Result<String, Error> {
+      if self.should_fail {
+        Err(Error::other("Serialization failed"))
+      } else {
+        JsonSerializer.serialize(response)
+      }
+    }
+  }
 
   #[tokio::test]
   async fn test_new() {
@@ -41,5 +65,37 @@ mod connection_tests {
 
     assert_eq!(response, "test\n");
     assert!(result.is_ok())
+  }
+
+  #[tokio::test]
+  async fn test_failing_write_response() {
+    let listener: TcpListener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let client: TcpStream = TcpStream::connect(listener.local_addr().unwrap())
+      .await
+      .unwrap();
+    let (socket, addr): (TcpStream, SocketAddr) = listener.accept().await.unwrap();
+    let connection: Connection = Connection::new(socket, addr);
+
+    let result: Result<(), Error> = connection
+      .write_response(&Response::Pong, &FailingSerializer::new(true))
+      .await;
+
+    assert!(result.is_err());
+  }
+
+  #[tokio::test]
+  async fn test_failing_write_response_false() {
+    let listener: TcpListener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let client: TcpStream = TcpStream::connect(listener.local_addr().unwrap())
+      .await
+      .unwrap();
+    let (socket, addr): (TcpStream, SocketAddr) = listener.accept().await.unwrap();
+    let connection: Connection = Connection::new(socket, addr);
+
+    let result: Result<(), Error> = connection
+      .write_response(&Response::Pong, &FailingSerializer::new(false))
+      .await;
+
+    assert!(result.is_ok());
   }
 }

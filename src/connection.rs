@@ -1,4 +1,7 @@
 use {
+  crate::{
+    json_serializer::JsonSerializer, response::Response, response_serializer::ResponseSerializer,
+  },
   std::{collections::HashMap, io::Error, net::SocketAddr, sync::Arc},
   tokio::{
     io::AsyncWriteExt,
@@ -50,6 +53,15 @@ impl Connection {
       .await
       .write_all(response.as_bytes())
       .await
+  }
+
+  async fn write_response<S: ResponseSerializer>(
+    &self,
+    response: &Response,
+    serializer: &S,
+  ) -> Result<(), Error> {
+    let response: String = serializer.serialize(response)?;
+    self.try_write_to_client(response + "\n").await
   }
 }
 
