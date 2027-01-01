@@ -1,6 +1,7 @@
 use {
   crate::{
-    json_serializer::JsonSerializer, response::Response, response_serializer::ResponseSerializer,
+    broker::Broker, json_serializer::JsonSerializer, response::Response,
+    response_serializer::ResponseSerializer, topic::Topic,
   },
   std::{collections::HashMap, io::Error, net::SocketAddr, sync::Arc},
   tokio::{
@@ -66,6 +67,19 @@ impl Connection {
 
   async fn handle_ping(&self) -> Result<(), Error> {
     self.write_response(&Response::Pong, &JsonSerializer).await
+  }
+
+  async fn handle_topic(&self, broker: &Arc<Mutex<Broker>>, topic: &Topic) -> Result<(), Error> {
+    let response: Response = match broker.lock().await.create_topic(topic) {
+      Some(_) => Response::TopicCreated {
+        topic: topic.clone(),
+      },
+      None => Response::TopicAlreadyExists {
+        topic: topic.clone(),
+      },
+    };
+
+    self.write_response(&response, &JsonSerializer).await
   }
 }
 

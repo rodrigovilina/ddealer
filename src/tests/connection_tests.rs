@@ -31,6 +31,16 @@ mod connection_tests {
     }
   }
 
+  async fn create_client_and_connection() -> (TcpStream, Connection) {
+    let listener: TcpListener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let client: TcpStream = TcpStream::connect(listener.local_addr().unwrap())
+      .await
+      .unwrap();
+    let (socket, addr): (TcpStream, SocketAddr) = listener.accept().await.unwrap();
+
+    (client, Connection::new(socket, addr))
+  }
+
   #[tokio::test]
   async fn test_new() {
     let listener: TcpListener = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -38,7 +48,6 @@ mod connection_tests {
       .await
       .unwrap();
     let (socket, addr): (TcpStream, SocketAddr) = listener.accept().await.unwrap();
-
     let connection: Connection = Connection::new(socket, addr);
 
     assert_eq!(connection.addr, addr);
@@ -50,12 +59,7 @@ mod connection_tests {
 
   #[tokio::test]
   async fn test_try_write_to_client() {
-    let listener: TcpListener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let client: TcpStream = TcpStream::connect(listener.local_addr().unwrap())
-      .await
-      .unwrap();
-    let (socket, addr): (TcpStream, SocketAddr) = listener.accept().await.unwrap();
-    let connection: Connection = Connection::new(socket, addr);
+    let (client, connection): (TcpStream, Connection) = create_client_and_connection().await;
     let result: Result<(), Error> = connection.try_write_to_client("test\n".into()).await;
 
     let mut reader: BufReader<TcpStream> = BufReader::new(client);
@@ -69,12 +73,7 @@ mod connection_tests {
 
   #[tokio::test]
   async fn test_failing_write_response() {
-    let listener: TcpListener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let client: TcpStream = TcpStream::connect(listener.local_addr().unwrap())
-      .await
-      .unwrap();
-    let (socket, addr): (TcpStream, SocketAddr) = listener.accept().await.unwrap();
-    let connection: Connection = Connection::new(socket, addr);
+    let (_, connection): (TcpStream, Connection) = create_client_and_connection().await;
 
     let result: Result<(), Error> = connection
       .write_response(&Response::Pong, &FailingSerializer::new(true))
@@ -85,12 +84,7 @@ mod connection_tests {
 
   #[tokio::test]
   async fn test_failing_write_response_false() {
-    let listener: TcpListener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let client: TcpStream = TcpStream::connect(listener.local_addr().unwrap())
-      .await
-      .unwrap();
-    let (socket, addr): (TcpStream, SocketAddr) = listener.accept().await.unwrap();
-    let connection: Connection = Connection::new(socket, addr);
+    let (_, connection): (TcpStream, Connection) = create_client_and_connection().await;
 
     let result: Result<(), Error> = connection
       .write_response(&Response::Pong, &FailingSerializer::new(false))
@@ -101,20 +95,56 @@ mod connection_tests {
 
   #[tokio::test]
   async fn test_handle_ping() {
-    let listener: TcpListener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let client: TcpStream = TcpStream::connect(listener.local_addr().unwrap())
-      .await
-      .unwrap();
-    let (socket, addr): (TcpStream, SocketAddr) = listener.accept().await.unwrap();
-    let connection: Connection = Connection::new(socket, addr);
+    let (client, connection): (TcpStream, Connection) = create_client_and_connection().await;
     let result: Result<(), Error> = connection.handle_ping().await;
 
     let mut reader: BufReader<TcpStream> = BufReader::new(client);
     let mut response: String = String::new();
-
     reader.read_line(&mut response).await.unwrap();
 
-    assert_eq!(response, "\"PONG\"\n");
+    assert_eq!(response, "{\"response\":\"PONG\"}\n");
     assert!(result.is_ok())
+  }
+
+  #[tokio::test]
+  async fn test_handle_topic() {
+    let (client, connection): (TcpStream, Connection) = create_client_and_connection().await;
+    let broker: Arc<Mutex<Broker>> = Arc::new(Mutex::new(Broker::new()));
+    let result: Result<(), Error> = connection
+      .handle_topic(&broker, &Topic::new("test".into()).unwrap())
+      .await;
+
+    let mut reader: BufReader<TcpStream> = BufReader::new(client);
+    let mut response: String = String::new();
+    reader.read_line(&mut response).await.unwrap();
+
+    assert_eq!(
+      response,
+      "{\"response\":\"TOPIC_CREATED\",\"topic\":\"test\"}\n"
+    );
+    assert!(result.is_ok());
+  }
+
+  #[tokio::test]
+  async fn test_handle_topic_already_exists() {
+    let (client, connection): (TcpStream, Connection) = create_client_and_connection().await;
+    let broker: Arc<Mutex<Broker>> = Arc::new(Mutex::new(Broker::new()));
+    broker
+      .lock()
+      .await
+      .create_topic(&Topic::new("test".into()).unwrap());
+    let result: Result<(), Error> = connection
+      .handle_topic(&broker, &Topic::new("test".into()).unwrap())
+      .await;
+
+    let mut reader: BufReader<TcpStream> = BufReader::new(client);
+    let mut response: String = String::new();
+    reader.read_line(&mut response).await.unwrap();
+
+    assert_eq!(
+      response,
+      "{\"response\":\"TOPIC_ALREADY_EXISTS\",\"topic\":\"test\"}\n"
+    );
+    assert!(result.is_ok());
   }
 }
