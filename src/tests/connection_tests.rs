@@ -147,4 +147,29 @@ mod connection_tests {
     );
     assert!(result.is_ok());
   }
+
+  #[tokio::test]
+  async fn test_handle_topics() {
+    let (client, connection): (TcpStream, Connection) = create_client_and_connection().await;
+    let broker: Arc<Mutex<Broker>> = Arc::new(Mutex::new(Broker::new()));
+    broker
+      .lock()
+      .await
+      .create_topic(&Topic::new("test_b".into()).unwrap());
+    broker
+      .lock()
+      .await
+      .create_topic(&Topic::new("test_a".into()).unwrap());
+    let result: Result<(), Error> = connection.handle_topics(&broker).await;
+
+    let mut reader: BufReader<TcpStream> = BufReader::new(client);
+    let mut response: String = String::new();
+    reader.read_line(&mut response).await.unwrap();
+
+    assert_eq!(
+      response,
+      "{\"response\":\"TOPICS\",\"topics\":[\"test_a\",\"test_b\"]}\n"
+    );
+    assert!(result.is_ok());
+  }
 }

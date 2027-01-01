@@ -81,6 +81,14 @@ impl Connection {
 
     self.write_response(&response, &JsonSerializer).await
   }
+
+  async fn handle_topics(&self, broker: &Arc<Mutex<Broker>>) -> Result<(), Error> {
+    let mut topics: Vec<Topic> = broker.lock().await.topics.keys().cloned().collect();
+    topics.sort();
+    let response: Response = Response::Topics { topics };
+
+    self.write_response(&response, &JsonSerializer).await
+  }
 }
 
 #[cfg(test)]

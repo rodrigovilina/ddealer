@@ -3,7 +3,7 @@ use {
   serde::{Deserialize, Deserializer, Serialize},
 };
 
-#[derive(Debug, Clone, Serialize, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Serialize, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Topic(String);
 
 impl Topic {
