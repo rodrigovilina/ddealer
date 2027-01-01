@@ -89,6 +89,24 @@ impl Connection {
 
     self.write_response(&response, &JsonSerializer).await
   }
+
+  async fn handle_delete_topic(
+    &self,
+    broker: &Arc<Mutex<Broker>>,
+    topic: &Topic,
+  ) -> Result<(), Error> {
+    let result: bool = broker.lock().await.delete_topic(topic);
+    let response: Response = if result {
+      Response::TopicDeleted {
+        topic: topic.clone(),
+      }
+    } else {
+      Response::TopicNotFound {
+        topic: topic.clone(),
+      }
+    };
+    self.write_response(&response, &JsonSerializer).await
+  }
 }
 
 #[cfg(test)]
