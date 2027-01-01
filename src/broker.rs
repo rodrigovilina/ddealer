@@ -41,6 +41,10 @@ impl Broker {
     }
   }
 
+  pub fn delete_topic(&mut self, topic: &Topic) -> bool {
+    self.topics.remove(topic).is_some()
+  }
+
   pub fn subscribe(&self, topic: &Topic) -> Option<Receiver<PublishedMessage>> {
     let sender: Option<&Sender<PublishedMessage>> = self.topics.get(topic);
 

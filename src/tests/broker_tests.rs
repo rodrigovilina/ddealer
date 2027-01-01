@@ -41,6 +41,28 @@ mod broker_tests {
   }
 
   #[test]
+  fn test_delete_topic() {
+    let mut broker: Broker = Broker::new();
+    let topic: Topic = Topic::new("test".into()).unwrap();
+
+    broker.create_topic(&topic);
+    let result: bool = broker.delete_topic(&topic);
+
+    assert!(result);
+    assert!(!broker.topics.contains_key(&topic));
+  }
+
+  #[test]
+  fn test_delete_inexistant_topic() {
+    let mut broker: Broker = Broker::new();
+    let topic: Topic = Topic::new("test".into()).unwrap();
+
+    let result: bool = broker.delete_topic(&topic);
+
+    assert!(!result);
+  }
+
+  #[test]
   fn test_subscribe() {
     let mut broker: Broker = Broker::new();
     let topic: Topic = Topic::new("test".into()).unwrap();
