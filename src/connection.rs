@@ -136,6 +136,13 @@ impl Connection {
     }
   }
 
+  async fn handle_subscriptions(&self) -> Result<(), Error> {
+    let mut topics: Vec<Topic> = self.subscriptions.keys().cloned().collect();
+    topics.sort();
+    let response: Response = Response::Subscriptions { topics };
+    self.write_response(&response, &JsonSerializer).await
+  }
+
   async fn subscribe_to_topic(
     &mut self,
     topic: &Topic,

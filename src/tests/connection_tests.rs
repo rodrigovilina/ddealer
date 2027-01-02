@@ -271,4 +271,53 @@ mod connection_tests {
     );
     assert!(result.is_ok());
   }
+
+  #[tokio::test]
+  async fn test_handle_subscriptions_no_subscriptions() {
+    let (client, connection): (TcpStream, Connection) = create_client_and_connection().await;
+    let broker: Arc<Mutex<Broker>> = Arc::new(Mutex::new(Broker::new()));
+    let result: Result<(), Error> = connection.handle_subscriptions().await;
+
+    let mut reader: BufReader<TcpStream> = BufReader::new(client);
+    let mut response: String = String::new();
+    reader.read_line(&mut response).await.unwrap();
+
+    assert_eq!(response, "{\"response\":\"SUBSCRIPTIONS\",\"topics\":[]}\n");
+    assert!(result.is_ok());
+  }
+
+  #[tokio::test]
+  async fn test_handle_subscriptions() {
+    let (client, mut connection): (TcpStream, Connection) = create_client_and_connection().await;
+    let broker: Arc<Mutex<Broker>> = Arc::new(Mutex::new(Broker::new()));
+    broker
+      .lock()
+      .await
+      .create_topic(&Topic::new("test_b".into()).unwrap());
+    broker
+      .lock()
+      .await
+      .create_topic(&Topic::new("test_a".into()).unwrap());
+    connection
+      .handle_subscribe(&broker, &Topic::new("test_b".into()).unwrap())
+      .await;
+    connection
+      .handle_subscribe(&broker, &Topic::new("test_a".into()).unwrap())
+      .await;
+    let result: Result<(), Error> = connection.handle_subscriptions().await;
+
+    let mut reader: BufReader<TcpStream> = BufReader::new(client);
+    let mut response: String = String::new();
+    reader.read_line(&mut response).await.unwrap();
+    let mut response: String = String::new();
+    reader.read_line(&mut response).await.unwrap();
+    let mut response: String = String::new();
+    reader.read_line(&mut response).await.unwrap();
+
+    assert_eq!(
+      response,
+      "{\"response\":\"SUBSCRIPTIONS\",\"topics\":[\"test_a\",\"test_b\"]}\n"
+    );
+    assert!(result.is_ok());
+  }
 }
