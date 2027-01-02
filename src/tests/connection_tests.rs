@@ -320,4 +320,48 @@ mod connection_tests {
     );
     assert!(result.is_ok());
   }
+
+  #[tokio::test]
+  async fn test_handle_unsubscribe() {
+    let (client, mut connection): (TcpStream, Connection) = create_client_and_connection().await;
+    let broker: Arc<Mutex<Broker>> = Arc::new(Mutex::new(Broker::new()));
+    let topic: Topic = Topic::new("test".into()).unwrap();
+    broker.lock().await.create_topic(&topic);
+
+    connection.handle_subscribe(&broker, &topic).await;
+    let mut reader: BufReader<TcpStream> = BufReader::new(client);
+    let mut response: String = String::new();
+    reader.read_line(&mut response).await.unwrap();
+
+    let result: Result<(), Error> = connection.handle_unsubscribe(&topic).await;
+
+    let mut response: String = String::new();
+    reader.read_line(&mut response).await.unwrap();
+
+    assert_eq!(
+      response,
+      "{\"response\":\"UNSUBSCRIBED\",\"topic\":\"test\"}\n"
+    );
+    assert!(result.is_ok());
+  }
+
+  #[tokio::test]
+  async fn test_handle_unsubscribe_to_not_subscribed_topic() {
+    let (client, mut connection): (TcpStream, Connection) = create_client_and_connection().await;
+    let broker: Arc<Mutex<Broker>> = Arc::new(Mutex::new(Broker::new()));
+    let topic: Topic = Topic::new("test".into()).unwrap();
+    broker.lock().await.create_topic(&topic);
+
+    let result: Result<(), Error> = connection.handle_unsubscribe(&topic).await;
+
+    let mut reader: BufReader<TcpStream> = BufReader::new(client);
+    let mut response: String = String::new();
+    reader.read_line(&mut response).await.unwrap();
+
+    assert_eq!(
+      response,
+      "{\"response\":\"NOT_SUBSCRIBED\",\"topic\":\"test\"}\n"
+    );
+    assert!(result.is_ok());
+  }
 }

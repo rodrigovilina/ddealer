@@ -143,6 +143,22 @@ impl Connection {
     self.write_response(&response, &JsonSerializer).await
   }
 
+  async fn handle_unsubscribe(&mut self, topic: &Topic) -> Result<(), Error> {
+    if let Some(abort_handle) = self.subscriptions.remove(topic) {
+      abort_handle.abort();
+
+      let response: Response = Response::Unsubscribed {
+        topic: topic.clone(),
+      };
+      self.write_response(&response, &JsonSerializer).await
+    } else {
+      let response: Response = Response::NotSubscribed {
+        topic: topic.clone(),
+      };
+      self.write_response(&response, &JsonSerializer).await
+    }
+  }
+
   async fn subscribe_to_topic(
     &mut self,
     topic: &Topic,
