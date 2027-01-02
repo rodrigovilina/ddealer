@@ -364,4 +364,78 @@ mod connection_tests {
     );
     assert!(result.is_ok());
   }
+
+  #[tokio::test]
+  async fn test_handle_publish_topic_not_found() {
+    let (client, connection): (TcpStream, Connection) = create_client_and_connection().await;
+    let broker: Arc<Mutex<Broker>> = Arc::new(Mutex::new(Broker::new()));
+    let topic: Topic = Topic::new("test".into()).unwrap();
+    let payload: Payload = Payload::new("test");
+    let headers: HashMap<String, String> = HashMap::new();
+
+    let result: Result<(), Error> = connection
+      .handle_publish(&broker, &topic, payload, headers)
+      .await;
+
+    let mut reader: BufReader<TcpStream> = BufReader::new(client);
+    let mut response: String = String::new();
+    reader.read_line(&mut response).await.unwrap();
+
+    assert_eq!(
+      response,
+      "{\"response\":\"TOPIC_NOT_FOUND\",\"topic\":\"test\"}\n"
+    );
+    assert!(result.is_ok());
+  }
+
+  #[tokio::test]
+  async fn test_handle_publish_no_subscribers() {
+    let (client, connection): (TcpStream, Connection) = create_client_and_connection().await;
+    let broker: Arc<Mutex<Broker>> = Arc::new(Mutex::new(Broker::new()));
+    let topic: Topic = Topic::new("test".into()).unwrap();
+    let payload: Payload = Payload::new("test");
+    let headers: HashMap<String, String> = HashMap::new();
+    broker.lock().await.create_topic(&topic);
+
+    let result: Result<(), Error> = connection
+      .handle_publish(&broker, &topic, payload, headers)
+      .await;
+
+    let mut reader: BufReader<TcpStream> = BufReader::new(client);
+    let mut response: String = String::new();
+    reader.read_line(&mut response).await.unwrap();
+
+    assert_eq!(
+      response,
+      "{\"response\":\"PUBLISHED\",\"id\":1,\"subscribers\":0}\n"
+    );
+    assert!(result.is_ok());
+  }
+
+  #[tokio::test]
+  async fn test_handle_publish() {
+    let (client, mut connection): (TcpStream, Connection) = create_client_and_connection().await;
+    let broker: Arc<Mutex<Broker>> = Arc::new(Mutex::new(Broker::new()));
+    let topic: Topic = Topic::new("test".into()).unwrap();
+    let payload: Payload = Payload::new("test");
+    let headers: HashMap<String, String> = HashMap::new();
+    broker.lock().await.create_topic(&topic);
+
+    connection.handle_subscribe(&broker, &topic).await;
+    let result: Result<(), Error> = connection
+      .handle_publish(&broker, &topic, payload, headers)
+      .await;
+
+    let mut reader: BufReader<TcpStream> = BufReader::new(client);
+    let mut response: String = String::new();
+    reader.read_line(&mut response).await.unwrap();
+    let mut response: String = String::new();
+    reader.read_line(&mut response).await.unwrap();
+
+    assert_eq!(
+      response,
+      "{\"response\":\"PUBLISHED\",\"id\":1,\"subscribers\":1}\n"
+    );
+    assert!(result.is_ok());
+  }
 }

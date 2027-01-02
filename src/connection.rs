@@ -1,8 +1,8 @@
 use {
   crate::{
-    broker::Broker, json_serializer::JsonSerializer, published_message::PublishedMessage,
-    response::Response, response_serializer::ResponseSerializer, subscription::Subscription,
-    topic::Topic,
+    broker::Broker, json_serializer::JsonSerializer, payload::Payload,
+    publish_result::PublishResult, published_message::PublishedMessage, response::Response,
+    response_serializer::ResponseSerializer, subscription::Subscription, topic::Topic,
   },
   std::{collections::HashMap, io::Error, net::SocketAddr, sync::Arc},
   tokio::{
@@ -157,6 +157,26 @@ impl Connection {
       };
       self.write_response(&response, &JsonSerializer).await
     }
+  }
+
+  async fn handle_publish(
+    &self,
+    broker: &Arc<Mutex<Broker>>,
+    topic: &Topic,
+    payload: Payload,
+    headers: HashMap<String, String>,
+  ) -> Result<(), Error> {
+    let publish_result: PublishResult = broker.lock().await.publish(topic, payload, headers);
+
+    let response: Response = match publish_result {
+      PublishResult::Published { id, subscribers } => Response::Published { id, subscribers },
+      PublishResult::NoSubscribers { id } => Response::Published { id, subscribers: 0 },
+      PublishResult::TopicNotFound => Response::TopicNotFound {
+        topic: topic.clone(),
+      },
+    };
+
+    self.write_response(&response, &JsonSerializer).await
   }
 
   async fn subscribe_to_topic(
