@@ -12,6 +12,7 @@ mod publish_result;
 mod published_message;
 mod response;
 mod response_serializer;
+mod server;
 mod subscription;
 mod topic;
 mod topic_error;
